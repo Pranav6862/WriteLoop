@@ -2,7 +2,9 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../store/authStore';
 import api from '../api/axios';
+import Dialog from '../components/Dialog';
 import {Eye, EyeOff, Clapperboard} from 'lucide-react';
+import { IconSwap } from '../components/Motion';
 
 const LoginPage = () => {
   const [email, setEmail] = useState('');
@@ -47,7 +49,7 @@ const LoginPage = () => {
         <p className="mt-1.5 text-center text-xs uppercase tracking-[0.18em] text-gray-400">
           free AI video studio
         </p>
-        <h2 className="mt-6 text-center text-3xl font-extrabold text-gray-900">Sign in to your account</h2>
+        <h1 className="mt-6 text-center text-3xl font-extrabold text-gray-900">Sign in to your account</h1>
         <p className="mt-2 text-center text-sm text-gray-600">
           Or{' '}
           <Link to="/register" className="font-medium text-blue-600 hover:text-blue-500">
@@ -59,9 +61,13 @@ const LoginPage = () => {
       <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
         <div className="bg-white py-8 px-4 shadow sm:rounded-lg sm:px-10">
           <form className="space-y-6" onSubmit={handleSubmit}>
-            {error && (
-              <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
-                <div className="bg-white rounded-lg p-6 max-w-sm w-full mx-4 shadow-xl">
+            <Dialog
+              open={!!error}
+              onClose={() => setError('')}
+              variant="alertdialog"
+              label="Sign-in problem"
+              className="w-full max-w-sm rounded-xl bg-white p-6 shadow-xl"
+            >
                   <div className="flex items-center justify-center w-12 h-12 rounded-full bg-red-100 mx-auto mb-4">
                     <svg className="w-6 h-6 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -71,14 +77,13 @@ const LoginPage = () => {
                   <p className="text-sm text-center text-gray-500 mb-6">{error}</p>
                   <button
                     onClick={() => setError('')}
+                    data-autofocus
                     type="button"
                     className="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
                   >
                     Dismiss
                   </button>
-                </div>
-              </div>
-            )}
+                </Dialog>
             <div>
               <label className="block text-sm font-medium text-gray-700">Email address</label>
               <div className="mt-1">
@@ -104,14 +109,15 @@ const LoginPage = () => {
                 />
                 <button
                   type="button"
-                  className="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-600"
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  className="absolute inset-y-0 right-0 flex items-center pr-3 text-gray-400 transition-colors duration-140 hover:text-gray-600"
                   onClick={() => setShowPassword(!showPassword)}
                 >
-                  {showPassword ? (
-                    <EyeOff className="h-5 w-5" aria-hidden="true" />
-                  ) : (
-                    <Eye className="h-5 w-5" aria-hidden="true" />
-                  )}
+                  <IconSwap
+                    active={showPassword}
+                    off={<Eye className="h-5 w-5" aria-hidden="true" />}
+                    on={<EyeOff className="h-5 w-5" aria-hidden="true" />}
+                  />
                 </button>
               </div>
             </div>

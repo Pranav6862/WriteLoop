@@ -63,20 +63,23 @@ QUOTA_NOTES = [
 ]
 
 
-def _public_video_url(job: models.VideoJob, request: Optional[Request] = None) -> Optional[str]:
+def _public_video_url(job: models.VideoJob, request: Optional[Request] = None, user_id: Optional[int] = None) -> Optional[str]:
     """Relative by default: the SPA runs on another origin (Vercel) and prefixes
     it with the API origin itself, so nothing ever points at localhost."""
     if job.video_filename:
         cache_bust = int(job.finished_at.timestamp()) if job.finished_at else int(time.time())
         path = f"{settings.API_V1_STR}/videos/{job.id}/file?v={job.id}-{cache_bust}"
+        if user_id is not None:
+            # the <video> element cannot send a Bearer header, so authenticate the URL
+            path = f"{path}&mt={deps.create_media_token(user_id)}"
         base = (settings.VIDEO_PUBLIC_BASE_URL or "").rstrip("/")
         return f"{base}{path}" if base else path
     return job.remote_url
 
 
-def _to_out(job: models.VideoJob, request: Optional[Request] = None) -> VideoJobOut:
+def _to_out(job: models.VideoJob, request: Optional[Request] = None, user_id: Optional[int] = None) -> VideoJobOut:
     data = VideoJobOut.model_validate(job)
-    data.video_url = _public_video_url(job, request)
+    data.video_url = _public_video_url(job, request, user_id)
     data.has_video = bool(job.video_filename or job.remote_url)
     return data
 
@@ -137,7 +140,7 @@ def upload_asset(
     return VideoAssetOut(
         id=asset.id,
         filename=asset.filename,
-        url=f"{settings.API_V1_STR}/videos/assets/{asset.id}/file",
+        url=f"{settings.API_V1_STR}/videos/assets/{asset.id}/file?mt={deps.create_media_token(current_user.id)}",
         bytes=asset.bytes,
     )
 
@@ -146,7 +149,7 @@ def upload_asset(
 def read_asset_file(
     asset_id: int,
     db: Session = Depends(deps.get_db),
-    current_user: models.User = Depends(deps.get_current_active_user),
+    current_user: models.User = Depends(deps.get_current_active_media_user),
 ) -> Any:
     asset = db.get(models.VideoAsset, asset_id)
     if not asset or asset.user_id != current_user.id or not Path(asset.path).exists():
@@ -270,7 +273,7 @@ def create_video(
         )
 
     job = video_jobs.enqueue(db, current_user, brief, image_path, payload.title or subject[:60])
-    out = _to_out(job, request)
+    out = _to_out(job, request, current_user.id)
     if out.settings_snapshot is None:
         out.settings_snapshot = {}
     out.settings_snapshot = {
@@ -294,7 +297,7 @@ def list_videos(
     if status_filter:
         query = query.filter(models.VideoJob.status == status_filter)
     jobs = query.order_by(models.VideoJob.created_at.desc()).offset(skip).limit(min(limit, 200)).all()
-    return [_to_out(job, request) for job in jobs]
+    return [_to_out(job, request, current_user.id) for job in jobs]
 
 
 @router.get("/stats")
@@ -331,14 +334,14 @@ def read_video(
     job = db.get(models.VideoJob, job_id)
     if not job or job.user_id != current_user.id:
         raise HTTPException(status_code=404, detail="Render not found")
-    return _to_out(job, request)
+    return _to_out(job, request, current_user.id)
 
 
 @router.get("/{job_id}/file")
 def read_video_file(
     job_id: int,
     db: Session = Depends(deps.get_db),
-    current_user: models.User = Depends(deps.get_current_active_user),
+    current_user: models.User = Depends(deps.get_current_active_media_user),
 ) -> Any:
     job = db.get(models.VideoJob, job_id)
     if not job or job.user_id != current_user.id:

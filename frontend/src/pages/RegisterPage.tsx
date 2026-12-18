@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import api from '../api/axios';
+import Dialog from '../components/Dialog';
 import {Eye, EyeOff, Clapperboard} from 'lucide-react';
+import { IconSwap } from '../components/Motion';
 
 const RegisterPage = () => {
   const [email, setEmail] = useState('');
@@ -10,6 +12,7 @@ const RegisterPage = () => {
   const [fullName, setFullName] = useState('');
   const [error, setError] = useState('');
   const [success, setSuccess] = useState(false);
+  const [needsVerification, setNeedsVerification] = useState(true);
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
 
@@ -18,7 +21,9 @@ const RegisterPage = () => {
     setError('');
     setLoading(true);
     try {
-      await api.post('/users/', { email, password, full_name: fullName });
+      const { data } = await api.post('/users/', { email, password, full_name: fullName });
+      // the API activates the account when it has no way to send mail
+      setNeedsVerification(data?.is_verified === false);
       setSuccess(true);
     } catch (err) {
       const errorResponse = err as any;
@@ -40,7 +45,7 @@ const RegisterPage = () => {
         <p className="mt-1.5 text-center text-xs uppercase tracking-[0.18em] text-gray-400">
           free AI video studio
         </p>
-        <h2 className="mt-6 text-center text-3xl font-extrabold text-gray-900">Create your account</h2>
+        <h1 className="mt-6 text-center text-3xl font-extrabold text-gray-900">Create your account</h1>
         <p className="mt-2 text-center text-sm text-gray-600">
           Already have an account?{' '}
           <Link to="/login" className="font-medium text-blue-600 hover:text-blue-500">
@@ -52,9 +57,13 @@ const RegisterPage = () => {
       <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
         <div className="bg-white py-8 px-4 shadow sm:rounded-lg sm:px-10">
           <form className="space-y-6" onSubmit={handleSubmit}>
-            {error && (
-              <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
-                <div className="bg-white rounded-lg p-6 max-w-sm w-full mx-4 shadow-xl">
+            <Dialog
+              open={!!error}
+              onClose={() => setError('')}
+              variant="alertdialog"
+              label="Sign-up problem"
+              className="w-full max-w-sm rounded-xl bg-white p-6 shadow-xl"
+            >
                   <div className="flex items-center justify-center w-12 h-12 rounded-full bg-red-100 mx-auto mb-4">
                     <svg className="w-6 h-6 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -64,35 +73,43 @@ const RegisterPage = () => {
                   <p className="text-sm text-center text-gray-500 mb-6">{error}</p>
                   <button
                     onClick={() => setError('')}
+                    data-autofocus
                     type="button"
                     className="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
                   >
                     Dismiss
                   </button>
-                </div>
-              </div>
-            )}
+                </Dialog>
 
-            {success && (
-              <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
-                <div className="bg-white rounded-lg p-6 max-w-sm w-full mx-4 shadow-xl">
+            <Dialog
+              open={success}
+              onClose={() => navigate('/login')}
+              variant="alertdialog"
+              label="Account created"
+              className="w-full max-w-sm rounded-xl bg-white p-6 shadow-xl"
+            >
                   <div className="flex items-center justify-center w-12 h-12 rounded-full bg-green-100 mx-auto mb-4">
                     <svg className="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
                     </svg>
                   </div>
-                  <h3 className="text-lg font-medium text-center text-gray-900 mb-2">Check Your Email!</h3>
-                  <p className="text-sm text-center text-gray-500 mb-6">A verification link has been sent to your email. Please verify your account before logging in.</p>
+                  <h3 className="text-lg font-medium text-center text-gray-900 mb-2">
+                    {needsVerification ? 'Check your email' : 'Account ready'}
+                  </h3>
+                  <p className="text-sm text-center text-gray-500 mb-6">
+                    {needsVerification
+                      ? 'A verification link is on its way. Verify your account before logging in.'
+                      : 'This server has no email service connected, so there is no link to click - your account works right away.'}
+                  </p>
                   <button
                     onClick={() => navigate('/login')}
+                    data-autofocus
                     type="button"
                     className="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500"
                   >
                     Go to Login
                   </button>
-                </div>
-              </div>
-            )}
+                </Dialog>
             
             <div>
               <label className="block text-sm font-medium text-gray-700">Full Name</label>
@@ -132,14 +149,15 @@ const RegisterPage = () => {
                 />
                 <button
                   type="button"
-                  className="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-600"
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  className="absolute inset-y-0 right-0 flex items-center pr-3 text-gray-400 transition-colors duration-140 hover:text-gray-600"
                   onClick={() => setShowPassword(!showPassword)}
                 >
-                  {showPassword ? (
-                    <EyeOff className="h-5 w-5" aria-hidden="true" />
-                  ) : (
-                    <Eye className="h-5 w-5" aria-hidden="true" />
-                  )}
+                  <IconSwap
+                    active={showPassword}
+                    off={<Eye className="h-5 w-5" aria-hidden="true" />}
+                    on={<EyeOff className="h-5 w-5" aria-hidden="true" />}
+                  />
                 </button>
               </div>
             </div>

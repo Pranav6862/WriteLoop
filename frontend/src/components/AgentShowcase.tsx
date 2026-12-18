@@ -9,28 +9,33 @@
  *     landing page promises is literally what ships.
  */
 import { lazy, Suspense, useState } from 'react';
+import { Reveal } from './Motion';
 import { Code2, MousePointerClick, Sparkles, Volume2, Zap } from 'lucide-react';
 import { AgentPersona, fetchPersonas } from '../lib/agent';
 
 const AgentWidget = lazy(() => import('../components/AgentWidget'));
 
+/**
+ * Three ways to get a 3D agent, in the order a builder would actually weigh them.
+ * One line each: the landing page sells, the README argues.
+ */
 const ROUTES: { title: string; body: string; badge: string; good: boolean }[] = [
   {
-    title: 'Embed someone else’s Hugging Face Space',
-    body: 'Fastest to stand up: an <iframe> at a community talking-avatar Space. But their model, their prompt, their uptime and their data handling end up inside your brand — and Spaces sleep when idle.',
-    badge: 'quick · not yours',
+    title: 'iframe a Hugging Face Space',
+    body: 'Fast to stand up, but the model, prompt, uptime and data handling belong to a stranger.',
+    badge: 'yours? no',
     good: false,
   },
   {
-    title: 'Build on the three.ws stack',
-    body: 'Apache-2.0 3D agent tooling: rigged GLB avatars with 52 ARKit blendshapes and 15 visemes, rig retargeting, free-first model routing. Strong choice if you want to own the whole pipeline and ship a real body.',
-    badge: 'powerful · more work',
+    title: 'Build on three.ws',
+    body: 'Apache-2.0 stack: rigged GLB avatars, 52 ARKit blendshapes, free-first model routing.',
+    badge: 'more work',
     good: true,
   },
   {
-    title: 'Own the loop with Three.js + Web Speech',
-    body: 'What WriteLoop does: your persona and knowledge on the server, the face and voice computed on the visitor’s device. No avatar service, no TTS bill, and the styling matches your site instead of a widget vendor’s.',
-    badge: 'what we ship',
+    title: 'Own the loop — what WriteLoop ships',
+    body: 'Your persona and knowledge on the server, face and voice on the visitor’s device.',
+    badge: 'no bill',
     good: true,
   },
 ];
@@ -62,7 +67,7 @@ const AgentShowcase = () => {
   const persona = personas?.find((p) => p.id === personaId) || null;
 
   return (
-    <section id="agent" className="border-t border-white/5 bg-ink-900/40 py-20 lg:py-24">
+    <section id="agent" data-ambient className="border-t border-white/5 bg-ink-900/40 py-20 lg:py-24">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="grid items-start gap-12 lg:grid-cols-12">
           {/* -------------------------------------------------------- copy */}
@@ -86,39 +91,48 @@ const AgentShowcase = () => {
                 { icon: Code2, k: '~2 min', v: 'paste one iframe, no SDK' },
                 { icon: Volume2, k: '0 ₹', v: 'voice + 3D run on-device' },
                 { icon: Zap, k: '12 / min', v: 'per-visitor reply budget' },
-              ].map((stat) => {
+              ].map((stat, i) => {
                 const Icon = stat.icon;
                 return (
-                  <div key={stat.k} className="hairline rounded-2xl bg-ink-850/70 p-4">
+                  <Reveal
+                    key={stat.k}
+                    as="div"
+                    delay={i * 40}
+                    className="hairline sheen rounded-xl bg-ink-850/70 p-4 transition-transform duration-240 ease-soft hover:-translate-y-0.5"
+                  >
                     <Icon className="h-4 w-4 text-brand-200" />
                     <p className="font-display mt-3 text-xl font-bold text-white">{stat.k}</p>
                     <p className="mt-0.5 text-[12px] leading-snug text-white/55">{stat.v}</p>
-                  </div>
+                  </Reveal>
                 );
               })}
             </div>
 
             <div className="mt-10">
               <h3 className="font-display text-sm font-semibold uppercase tracking-[0.14em] text-white/45">
-                The three ways to get a 3D agent, honestly
+                The three ways to do this
               </h3>
-              <div className="mt-4 space-y-3">
-                {ROUTES.map((route) => (
-                  <div key={route.title} className="hairline rounded-2xl bg-ink-900/60 p-5">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <p className="font-display text-[15px] font-semibold text-white">{route.title}</p>
-                      <span
-                        className={
-                          route.good
-                            ? 'rounded-md bg-emerald-400/15 px-2 py-0.5 font-mono text-[10px] uppercase tracking-wide text-emerald-300'
-                            : 'rounded-md bg-amber-400/15 px-2 py-0.5 font-mono text-[10px] uppercase tracking-wide text-amber-300'
-                        }
-                      >
-                        {route.badge}
-                      </span>
-                    </div>
-                    <p className="mt-2 text-sm leading-relaxed text-white/60">{route.body}</p>
-                  </div>
+              <div className="mt-4 grid gap-3 sm:grid-cols-3">
+                {ROUTES.map((route, i) => (
+                  <Reveal
+                    key={route.title}
+                    as="div"
+                    delay={i * 100}
+                    className="group hairline relative overflow-hidden rounded-xl bg-ink-900/60 p-4 transition-transform duration-240 ease-soft hover:-translate-y-0.5"
+                  >
+                    <span
+                      className={
+                        route.good
+                          ? 'rounded-md bg-emerald-400/15 px-2 py-0.5 font-mono text-[9px] uppercase tracking-wide text-emerald-300'
+                          : 'rounded-md bg-amber-400/15 px-2 py-0.5 font-mono text-[9px] uppercase tracking-wide text-amber-300'
+                      }
+                    >
+                      {route.badge}
+                    </span>
+                    <p className="font-display mt-2.5 text-[13px] font-semibold leading-snug text-white">{route.title}</p>
+                    <p className="mt-1.5 text-[12px] leading-relaxed text-white/55">{route.body}</p>
+                    <span className="absolute inset-x-4 bottom-0 h-px origin-left scale-x-0 bg-gradient-to-r from-brand-400 to-transparent transition-transform duration-380 ease-soft group-hover:scale-x-100" />
+                  </Reveal>
                 ))}
               </div>
             </div>
@@ -131,10 +145,10 @@ const AgentShowcase = () => {
                 <button
                   type="button"
                   onClick={() => void wake()}
-                  className="stage grain group relative block w-full overflow-hidden rounded-2xl hairline text-left"
+                  className="stage grain group relative block w-full overflow-hidden rounded-xl hairline text-left"
                 >
                   <div className="absolute inset-x-0 top-0 h-full">
-                    <div className="absolute left-1/2 top-1/2 h-[360px] w-[360px] -translate-x-1/2 -translate-y-[58%] rounded-full bg-[radial-gradient(circle,rgba(53,99,255,0.35),transparent_62%)] blur-xl transition duration-500 group-hover:scale-110" />
+                    <div className="absolute left-1/2 top-1/2 h-[360px] w-[360px] -translate-x-1/2 -translate-y-[58%] rounded-full bg-[radial-gradient(circle,rgba(53,99,255,0.35),transparent_62%)] blur-xl transition-transform duration-380 ease-soft group-hover:scale-110" />
                     {/* poster face: pure CSS, so the section costs nothing before a click */}
                     <div className="absolute left-1/2 top-[38%] -translate-x-1/2 -translate-y-1/2">
                       <div className="relative h-52 w-44 rounded-[46%] bg-gradient-to-b from-ink-700 to-ink-900 shadow-[inset_0_2px_20px_rgba(140,180,255,0.25)]">
@@ -143,12 +157,12 @@ const AgentShowcase = () => {
                             <span key={i} className="h-6 w-6 rounded-full bg-gradient-to-b from-brand-100 to-brand-500 shadow-[0_0_18px_rgba(53,99,255,0.8)]" />
                           ))}
                         </div>
-                        <div className="absolute inset-x-10 bottom-12 h-2 rounded-full bg-brand-400/70 shadow-[0_0_16px_rgba(89,139,255,0.8)] transition duration-500 group-hover:h-7 group-hover:bottom-10" />
+                        <div className="absolute inset-x-10 bottom-12 h-7 origin-bottom scale-y-[0.28] rounded-full bg-brand-400/70 shadow-[0_0_16px_rgba(89,139,255,0.8)] transition-transform duration-380 ease-soft group-hover:scale-y-100" />
                         <div className="absolute inset-x-0 top-6 mx-auto h-1.5 w-24 rounded-full bg-white/10" />
                       </div>
                     </div>
-                    <span className="absolute left-4 top-4 rounded-md bg-black/50 px-2 py-1 font-mono text-[10px] uppercase tracking-wider text-white/60">
-                      three.js · web speech
+                    <span className="absolute left-4 top-4 rounded-md bg-black/50 px-2 py-1 osd text-white/60">
+                      three.js + web speech
                     </span>
                     <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/50 to-transparent p-6">
                       <p className="flex items-center gap-2 font-display text-base font-semibold text-white">
@@ -165,7 +179,7 @@ const AgentShowcase = () => {
               ) : (
                 <Suspense
                   fallback={
-                    <div className="grid h-[620px] place-items-center rounded-2xl hairline bg-ink-900 text-white/50">
+                    <div className="grid h-[min(620px,86vh)] place-items-center rounded-xl hairline bg-ink-900 text-white/50">
                       <span className="flex items-center gap-2 font-mono text-xs uppercase tracking-[0.18em]">
                         <span className="h-1.5 w-1.5 animate-blink rounded-full bg-neon-cyan" /> loading 3D agent
                       </span>
@@ -180,7 +194,7 @@ const AgentShowcase = () => {
                     subtitle={persona?.role}
                     accent="#3563ff"
                     stub={stub}
-                    className="h-[620px]"
+                    className="h-[min(620px,86vh)]"
                   />
                 </Suspense>
               )}

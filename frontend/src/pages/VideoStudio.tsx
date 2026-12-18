@@ -27,6 +27,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { apiError } from '../api/axios';
+import { RollText } from '../components/Motion';
 import {
   CatalogResponse,
   Engine,
@@ -70,7 +71,7 @@ const Chip = ({
     title={title}
     disabled={disabled}
     onClick={onClick}
-    className={`rounded-lg border px-2.5 py-1.5 text-left text-xs font-medium transition-all ${
+    className={`rounded-lg border px-2.5 py-1.5 text-left text-xs font-medium transition-[background-color,border-color,color] duration-140 ${
       active
         ? 'border-brand-400 bg-brand-500/15 text-brand-800 shadow-[0_0_0_1px_rgba(89,139,255,0.35)]'
         : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300 hover:text-gray-900'
@@ -116,6 +117,26 @@ const VideoStudio = () => {
   const [error, setError] = useState('');
   const [copied, setCopied] = useState(false);
   const pollRef = useRef<number | null>(null);
+
+  // Shared GPUs report progress in jumps and can dip. A bar that slides
+  // backwards looks like a bug, so the displayed value only ever grows — and it
+  // resets when a new render starts.
+  const [seenProgress, setSeenProgress] = useState(0.06);
+  const jobIdRef = useRef<number | null>(null);
+  useEffect(() => {
+    const p = job?.progress ?? 0;
+    if (!job) {
+      setSeenProgress(0.06);
+      jobIdRef.current = null;
+      return;
+    }
+    if (jobIdRef.current !== job.id) {
+      jobIdRef.current = job.id;
+      setSeenProgress(Math.max(0.06, p));
+      return;
+    }
+    setSeenProgress((prev) => (p > prev ? p : prev));
+  }, [job]);
 
   /* ------------------------------------------------------------- bootstrap */
   useEffect(() => {
@@ -399,7 +420,8 @@ const VideoStudio = () => {
                       <span className="max-w-[140px] truncate text-xs text-gray-600">{asset.filename}</span>
                       <button
                         onClick={() => { setAsset(null); setMode('text-to-video'); }}
-                        className="text-gray-400 hover:text-red-600"
+                        className="grid h-9 w-9 place-items-center rounded text-gray-400 transition-colors duration-140 hover:text-red-600"
+                        aria-label="Remove the uploaded frame"
                         title="Remove"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
@@ -532,7 +554,7 @@ const VideoStudio = () => {
                   type="button"
                   onClick={() => engine?.audio && setAudio(!audio)}
                   disabled={!engine?.audio}
-                  className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition ${
+                  className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors duration-140 ${
                     audio && engine?.audio ? 'bg-brand-50 text-brand-700' : 'bg-gray-100 text-gray-500'
                   } ${!engine?.audio ? 'cursor-not-allowed opacity-50' : ''}`}
                   title={engine?.audio ? 'LTX-2 renders picture and sound together' : 'This engine renders silent video'}
@@ -596,7 +618,7 @@ const VideoStudio = () => {
               <button
                 onClick={generate}
                 disabled={busyPhase}
-                className="flex items-center gap-2 rounded-xl bg-brand-600 px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60"
+                className="flex items-center gap-2 rounded-xl bg-brand-600 px-6 py-3 text-sm font-semibold text-white shadow-sm transition-[background-color,transform] duration-140 ease-soft hover:bg-brand-700 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {busyPhase ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
                 {busyPhase ? 'Rendering…' : 'Generate clip'}
@@ -636,7 +658,7 @@ const VideoStudio = () => {
 
             <div className={`relative ${RATIO_BOX[job?.aspect_ratio || aspect] || 'aspect-video'} bg-ink-950`}>
               {src && job?.status === 'succeeded' ? (
-                <video src={src} controls playsInline className="h-full w-full object-contain" />
+                <video src={src} controls autoPlay={false} playsInline className="clip-in absolute inset-0 h-full w-full object-contain" />
               ) : job?.status === 'succeeded' && job.simulated ? (
                 <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center">
                   <CheckCircle2 className="h-8 w-8 text-emerald-400" />
@@ -655,11 +677,15 @@ const VideoStudio = () => {
                     <Loader2 className="h-9 w-9 animate-spin text-brand-300" />
                   </div>
                   <div className="relative w-full max-w-xs">
-                    <p className="font-mono text-[11px] uppercase tracking-wider text-white/60">{job.phase || 'queued'}</p>
+                    {/* the label rolls once per change, so the new stage is noticed */}
+                    <p className="osd text-white/60" aria-live="polite">
+                      <RollText key={job.phase || 'queued'}>{job.phase || 'queued'}</RollText>
+                    </p>
                     <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10">
+                      {/* scaleX, not width: this polls every 2s and must not relayout */}
                       <div
-                        className="h-full rounded-full bg-gradient-to-r from-brand-400 to-neon-cyan transition-all duration-700"
-                        style={{ width: `${Math.max(6, Math.round(job.progress * 100))}%` }}
+                        className="h-full w-full origin-left rounded-full bg-gradient-to-r from-brand-400 to-neon-cyan transition-transform duration-560 ease-soft"
+                        style={{ transform: `scaleX(${Math.min(1, Math.max(0.06, seenProgress))})` }}
                       />
                     </div>
                     <p className="mt-3 text-xs text-white/45">
@@ -668,7 +694,7 @@ const VideoStudio = () => {
                   </div>
                 </div>
               ) : phase === 'failed' ? (
-                <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center">
+                <div role="alert" className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center">
                   <AlertTriangle className="h-8 w-8 text-amber-400" />
                   <p className="font-display text-sm font-semibold text-white">
                     {job?.error_code === 'quota' ? 'Free GPU allowance used up' : 'That render did not come back'}

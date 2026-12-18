@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import clsx from 'clsx';
 import { VideoStats, fetchVideoStats } from '../lib/video';
+import { useOverlayFocus } from '../components/Dialog';
 
 const NAV_GROUPS: { label: string; items: { name: string; path: string; icon: any; badge?: string }[] }[] = [
   {
@@ -53,7 +54,7 @@ const MainLayout = () => {
   const location = useLocation();
   const [videoStats, setVideoStats] = useState<VideoStats | null>(null);
   const [drawer, setDrawer] = useState(false);
-  const closeRef = useRef<HTMLButtonElement | null>(null);
+  const drawerRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     const fetchUser = async () => {
@@ -72,19 +73,9 @@ const MainLayout = () => {
   // A drawer that stays open after you pick a page is the classic mobile bug.
   useEffect(() => setDrawer(false), [location.pathname]);
 
-  useEffect(() => {
-    if (!drawer) return undefined;
-    const onKey = (event: KeyboardEvent) => event.key === 'Escape' && setDrawer(false);
-    // Stop the page behind the drawer from scrolling under the thumb.
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    window.addEventListener('keydown', onKey);
-    closeRef.current?.focus();
-    return () => {
-      document.body.style.overflow = prev;
-      window.removeEventListener('keydown', onKey);
-    };
-  }, [drawer]);
+  // Escape, focus trap, scroll lock and focus return come from the same place
+  // as the clip dialog, so every overlay behaves the same way.
+  useOverlayFocus(drawer, () => setDrawer(false), drawerRef);
 
   const handleLogout = () => {
     logout();
@@ -119,7 +110,7 @@ const MainLayout = () => {
         </Link>
         {/* only the drawer version has a close button */}
         <button
-          ref={closeRef}
+          data-autofocus
           onClick={() => setDrawer(false)}
           className="-mr-1 grid h-10 w-10 place-items-center rounded-lg text-white/60 hover:bg-white/10 hover:text-white lg:hidden"
           aria-label="Close menu"
@@ -141,7 +132,7 @@ const MainLayout = () => {
                     key={item.name}
                     to={item.path}
                     className={clsx(
-                      'flex min-h-[44px] items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
+                      'flex min-h-[44px] items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors active:bg-white/10',
                       active
                         ? 'bg-gradient-to-r from-brand-500/20 to-transparent text-white shadow-[inset_2px_0_0_0_#598bff]'
                         : 'text-white/55 hover:bg-white/5 hover:text-white',
@@ -209,11 +200,17 @@ const MainLayout = () => {
 
   return (
     <div className="min-h-screen bg-gray-50 lg:flex">
+      <a
+        href="#wl-main"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[60] focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-gray-900 focus:shadow-lg"
+      >
+        Skip to content
+      </a>
       {/* --------------------------------------------------- mobile top bar */}
       <header className="sticky top-0 z-40 flex h-14 items-center gap-3 border-b border-white/10 bg-ink-900 px-4 pt-[env(safe-area-inset-top)] text-white lg:hidden">
         <button
           onClick={() => setDrawer(true)}
-          className="-ml-1 grid h-10 w-10 place-items-center rounded-lg text-white/70 transition hover:bg-white/10 hover:text-white"
+          className="-ml-1 grid h-11 w-11 place-items-center rounded-lg text-white/70 transition-[background-color,color] duration-140 hover:bg-white/10 hover:text-white"
           aria-label="Open menu"
           aria-expanded={drawer}
         >
@@ -234,9 +231,9 @@ const MainLayout = () => {
 
       {/* ------------------------------------------ mobile drawer + backdrop */}
       {drawer && (
-        <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Navigation">
-          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setDrawer(false)} />
-          <aside className="absolute inset-y-0 left-0 flex w-[85vw] max-w-[320px] flex-col overflow-y-auto border-r border-white/5 bg-ink-900 pb-[env(safe-area-inset-bottom)] scrollbar-dark">
+        <div ref={drawerRef} className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Navigation">
+          <div className="dialog-backdrop absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setDrawer(false)} />
+          <aside className="drawer-in absolute inset-y-0 left-0 flex w-[85vw] max-w-[320px] flex-col overflow-y-auto border-r border-white/5 bg-ink-900 pb-[env(safe-area-inset-bottom)] scrollbar-dark">
             {sidebar}
           </aside>
         </div>
@@ -249,7 +246,7 @@ const MainLayout = () => {
 
       {/* ------------------------------------------------------- main content */}
       <div className="min-w-0 flex-1 lg:ml-64">
-        <main className="p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:p-6 lg:p-8">
+        <main id="wl-main" className="p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:p-6 lg:p-8">
           <Outlet />
         </main>
       </div>

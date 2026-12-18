@@ -6,7 +6,7 @@ from app.api import deps
 from app.core.security import get_password_hash
 from app.db import models
 from app.schemas import User, UserCreate, UserUpdate
-from app.services.email_service import send_verification_email
+from app.services.email_service import send_verification_email, verification_mail_configured
 
 router = APIRouter()
 
@@ -23,18 +23,22 @@ def create_user(
             detail="The user with this username already exists in the system.",
         )
     token = str(uuid.uuid4())
+    # With no mail transport configured the verification link never arrives and
+    # the account would be a permanent dead end, so activate it up front.
+    mail_ready = verification_mail_configured()
     user = models.User(
         email=user_in.email,
         hashed_password=get_password_hash(user_in.password),
         full_name=user_in.full_name,
         verification_token=token,
-        is_verified=False
+        is_verified=not mail_ready,
     )
     db.add(user)
     db.commit()
     db.refresh(user)
-    
-    send_verification_email(user.email, token)
+
+    if mail_ready:
+        send_verification_email(user.email, token)
     
     return user
 

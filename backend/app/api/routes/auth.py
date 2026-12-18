@@ -8,6 +8,7 @@ from app.core import security
 from app.core.config import settings
 from app.db import models
 from app.schemas import Token, User
+from app.services.email_service import verification_mail_configured
 
 router = APIRouter()
 
@@ -19,7 +20,13 @@ def login_access_token(
     if not user or not security.verify_password(form_data.password, user.hashed_password):
         raise HTTPException(status_code=400, detail="Incorrect email or password")
     elif not getattr(user, 'is_verified', True):
-        raise HTTPException(status_code=400, detail="Please verify your email before logging in")
+        if verification_mail_configured():
+            raise HTTPException(status_code=400, detail="Please verify your email before logging in")
+        # Accounts created while this deployment had no mail transport are
+        # unverified by construction: let them in instead of stranding them.
+        user.is_verified = True
+        db.add(user)
+        db.commit()
     elif not user.is_active:
         raise HTTPException(status_code=400, detail="Inactive user")
     

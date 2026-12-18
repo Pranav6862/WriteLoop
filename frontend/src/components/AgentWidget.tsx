@@ -9,6 +9,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import clsx from 'clsx';
+import { IconSwap } from './Motion';
 import {
   Check,
   Mic,
@@ -101,6 +102,8 @@ const AgentWidget = (props: AgentWidgetProps) => {
   const [voiceNote, setVoiceNote] = useState<string | null>(null);
   const [morphInfo, setMorphInfo] = useState<string | null>(null);
   const [remaining, setRemaining] = useState<number | null>(null);
+  // bumped once per answer so the speaking bloom replays instead of sticking
+  const [speakSeq, setSpeakSeq] = useState(0);
   const [suggest, setSuggest] = useState<string[]>([]);
   const [stubNote, setStubNote] = useState<string | null>(stub ? 'This agent is running in stub mode: replies are scripted so the body and voice can be tested without a model.' : null);
 
@@ -247,6 +250,7 @@ const AgentWidget = (props: AgentWidgetProps) => {
         return;
       }
       setPhase('speaking');
+      setSpeakSeq((n) => n + 1);
       lipsyncRef.current = new SpeechLipsync(rate);
       lipsyncRef.current.start(text);
       const handle = speak(text, {
@@ -397,9 +401,12 @@ const AgentWidget = (props: AgentWidgetProps) => {
         </span>
         <div className="min-w-0 flex-1 leading-tight">
           <p className="truncate font-display text-sm font-semibold">{header}</p>
-          <p className="truncate font-mono text-[10px] uppercase tracking-[0.16em] text-white/40">{role}</p>
+          <p className="truncate text-[12px] text-white/45">{role}</p>
         </div>
-        <span className="flex items-center gap-1.5 rounded-full bg-white/5 px-2.5 py-1 font-mono text-[10px] text-white/60">
+        <span
+          role="status"
+          className="flex items-center gap-1.5 rounded-full bg-white/5 px-2.5 py-1 text-[11px] text-white/60"
+        >
           <span className={clsx('h-1.5 w-1.5 rounded-full', dotColor, busy || phase === 'speaking' ? 'animate-blink' : '')} />
           {PHASE_LABEL[phase]}
         </span>
@@ -407,8 +414,9 @@ const AgentWidget = (props: AgentWidgetProps) => {
           <button
             type="button"
             onClick={reset}
+            aria-label="Clear the conversation"
             title="Clear the conversation"
-            className="grid h-7 w-7 place-items-center rounded-md text-white/45 transition hover:bg-white/10 hover:text-white"
+            className="grid h-9 w-9 place-items-center rounded-md text-white/45 transition-[background-color,color] duration-140 hover:bg-white/10 hover:text-white"
           >
             <RotateCcw className="h-3.5 w-3.5" />
           </button>
@@ -416,8 +424,15 @@ const AgentWidget = (props: AgentWidgetProps) => {
       </div>
 
       {/* ------------------------------------------------------------- stage */}
-      <div className="relative shrink-0">
-        <div ref={stageRef} className="stage grain h-[230px] w-full sm:h-[250px]" />
+      <div className="relative min-h-[188px] flex-[1.15] shrink-0">
+        <div ref={stageRef} className="stage grain absolute inset-0 w-full" />
+        {/* one soft bloom per answer, so "it is talking to you" needs no legend */}
+        <span
+          key={speakSeq}
+          aria-hidden
+          className={clsx('bloom', phase === 'speaking' && 'is-on')}
+          style={{ background: 'radial-gradient(circle at 50% 42%, rgba(142,180,255,.30), transparent 62%)' }}
+        />
         {noWebGL && (
           <div className="absolute inset-0 grid place-items-center bg-ink-900/90 px-6 text-center">
             <div>
@@ -428,34 +443,40 @@ const AgentWidget = (props: AgentWidgetProps) => {
             </div>
           </div>
         )}
-        <div className="pointer-events-none absolute left-3 top-3 flex flex-col gap-1.5">
-          <span className="rounded-md bg-black/45 px-2 py-1 font-mono text-[9px] uppercase tracking-wider text-white/55 backdrop-blur">
-            rendered in your browser
+        <div className="pointer-events-none absolute inset-x-3 bottom-3 flex flex-wrap items-end justify-between gap-2">
+          <span className="flex flex-col gap-1.5">
+            <span className="osd w-fit rounded bg-black/50 px-2 py-1 text-white/60 backdrop-blur">
+              rendered in your browser
+            </span>
+            {stub && (
+              <span className="osd w-fit rounded bg-amber-400/20 px-2 py-1 text-amber-200">stub replies</span>
+            )}
+            {morphInfo && (
+              <span className="osd max-w-[220px] rounded bg-black/50 px-2 py-1 text-white/55 backdrop-blur">
+                {morphInfo}
+              </span>
+            )}
           </span>
-          {stub && (
-            <span className="rounded-md bg-amber-400/20 px-2 py-1 font-mono text-[9px] uppercase tracking-wider text-amber-200">
-              stub replies
-            </span>
-          )}
-          {morphInfo && (
-            <span className="max-w-[220px] rounded-md bg-black/45 px-2 py-1 font-mono text-[9px] text-white/55 backdrop-blur">
-              {morphInfo}
-            </span>
+          {turns.length === 0 && (
+            <button
+              type="button"
+              onClick={greet}
+              className="pointer-events-auto ml-auto shrink-0 rounded-full border border-white/15 bg-white/10 px-3.5 py-1.5 text-xs font-medium text-white backdrop-blur transition-[background-color,transform] duration-140 ease-soft hover:bg-white/20 active:scale-95"
+            >
+              Say hello
+            </button>
           )}
         </div>
-        {turns.length === 0 && (
-          <button
-            type="button"
-            onClick={greet}
-            className="absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full border border-white/15 bg-white/10 px-3.5 py-1.5 text-xs font-medium text-white backdrop-blur transition hover:bg-white/20"
-          >
-            Say hello
-          </button>
-        )}
       </div>
 
       {/* -------------------------------------------------------- transcript */}
-      <div ref={scrollRef} className="scrollbar-dark min-h-0 flex-1 space-y-2.5 overflow-y-auto px-4 py-3.5">
+      <div
+        ref={scrollRef}
+        role="log"
+        aria-live="polite"
+        aria-label="Conversation"
+        className="scrollbar-dark min-h-0 flex-1 space-y-2.5 overflow-y-auto px-4 py-3.5"
+      >
         {turns.length === 0 && (
           <div className="h-full space-y-3">
             <p className="text-xs leading-relaxed text-white/45">
@@ -468,7 +489,7 @@ const AgentWidget = (props: AgentWidgetProps) => {
                     key={starter}
                     type="button"
                     onClick={() => void send(starter)}
-                    className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-left text-[11px] text-white/70 transition hover:border-brand-400/50 hover:text-white"
+                    className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-left text-[11px] text-white/70 transition-[background-color,border-color,color] duration-140 active:bg-white/10 hover:border-brand-400/50 hover:text-white"
                   >
                     {starter}
                   </button>
@@ -501,7 +522,7 @@ const AgentWidget = (props: AgentWidgetProps) => {
                 key={option}
                 type="button"
                 onClick={() => void send(option)}
-                className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-[11px] text-white/70 transition hover:border-brand-400/50 hover:text-white"
+                className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-[11px] text-white/70 transition-[border-color,color] duration-140 hover:border-brand-400/50 hover:text-white"
               >
                 {option}
               </button>
@@ -571,9 +592,10 @@ const AgentWidget = (props: AgentWidgetProps) => {
             type="button"
             onClick={toggleMic}
             disabled={!hasSTT}
+            aria-label={hasSTT ? 'Listen with the microphone' : 'Speech recognition is unavailable in this browser'}
             title={hasSTT ? 'Listen with the microphone' : 'This browser has no speech recognition'}
             className={clsx(
-              'grid h-10 w-10 shrink-0 place-items-center rounded-xl border transition',
+              'grid h-11 w-11 shrink-0 place-items-center rounded-xl border transition-[transform,background-color,border-color,color] duration-140 ease-soft active:scale-95',
               micRef.current
                 ? 'border-neon-lime/60 bg-neon-lime/20 text-neon-lime'
                 : hasSTT
@@ -581,26 +603,17 @@ const AgentWidget = (props: AgentWidgetProps) => {
                   : 'cursor-not-allowed border-white/5 bg-white/[0.02] text-white/20',
             )}
           >
-            {micRef.current ? <Mic className="h-[18px] w-[18px]" /> : hasSTT ? <Mic className="h-[18px] w-[18px]" /> : <MicOff className="h-[18px] w-[18px]" />}
-          </button>
-          <button
-            type="button"
-            onClick={() => setMuted((mutedNow) => !mutedNow)}
-            title={muted ? 'Unmute the voice' : 'Mute the voice'}
-            className={clsx(
-              'grid h-10 w-10 shrink-0 place-items-center rounded-xl border transition',
-              muted
-                ? 'border-white/10 bg-white/5 text-white/40'
-                : 'border-white/10 bg-white/5 text-white/70 hover:border-white/25 hover:text-white',
-            )}
-          >
-            {muted ? <VolumeX className="h-[18px] w-[18px]" /> : <Volume2 className="h-[18px] w-[18px]" />}
+            <IconSwap
+              active={!hasSTT}
+              off={<Mic className="h-[18px] w-[18px]" />}
+              on={<MicOff className="h-[18px] w-[18px]" />}
+            />
           </button>
           <button
             type="submit"
             disabled={!draft.trim() || busy}
             className={clsx(
-              'grid h-10 w-10 shrink-0 place-items-center rounded-xl transition',
+              'grid h-11 w-11 shrink-0 place-items-center rounded-xl transition-[transform,background-color] duration-140 ease-soft active:scale-95',
               draft.trim() && !busy
                 ? 'bg-brand-500 text-white hover:bg-brand-400'
                 : 'bg-white/5 text-white/25',
@@ -609,11 +622,27 @@ const AgentWidget = (props: AgentWidgetProps) => {
             {busy ? <Sparkles className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
           </button>
         </form>
-        <div className="mt-2 flex items-center justify-between px-0.5 font-mono text-[9.5px] uppercase tracking-wider text-white/30">
-          <span className="flex items-center gap-1">
-            <Check className="h-3 w-3 text-emerald-400/70" /> no api key · no card
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-0.5 text-[11px] text-white/35">
+          <span className="flex items-center gap-1.5">
+            <Check className="h-3.5 w-3.5 text-emerald-400/70" /> no api key, no card
+            {remaining !== null && <span className="osd text-white/30">· {remaining} left/min</span>}
           </span>
-          {remaining !== null && <span>{remaining} left this minute</span>}
+          <button
+            type="button"
+            onClick={() => setMuted((mutedNow) => !mutedNow)}
+            aria-pressed={muted}
+            className={clsx(
+              'flex items-center gap-1.5 rounded-full px-2.5 py-1 transition-[background-color,color] duration-140',
+              muted ? 'bg-white/5 text-white/45 hover:text-white/85' : 'text-white/55 hover:bg-white/5 hover:text-white',
+            )}
+          >
+            <IconSwap
+              active={muted}
+              off={<Volume2 className="h-3.5 w-3.5" />}
+              on={<VolumeX className="h-3.5 w-3.5" />}
+            />
+            {muted ? 'Voice off' : 'Voice on'}
+          </button>
         </div>
       </div>
     </div>

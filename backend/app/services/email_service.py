@@ -2,6 +2,11 @@ import requests
 from app.core.config import settings
 
 
+def verification_mail_configured() -> bool:
+    """False means a verification email could never reach anyone."""
+    return bool(settings.EMAILJS_SERVICE_ID and settings.EMAILJS_TEMPLATE_ID and settings.EMAILJS_PUBLIC_KEY)
+
+
 def _verification_link(token: str) -> str:
     return f"{settings.FRONTEND_URL.rstrip('/')}/verify-email?token={token}"
 
