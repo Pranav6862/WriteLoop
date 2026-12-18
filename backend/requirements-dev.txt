@@ -1,0 +1,8 @@
+# Test-only dependencies.
+#
+#   python -m venv venv && venv/bin/pip install -r requirements.txt -r requirements-dev.txt
+#   venv/bin/pytest
+#
+# The suite is unit-level on purpose: it needs no Postgres, no GPU and no
+# network, so it runs in CI and on a laptop with the backend switched off.
+pytest>=8.0

@@ -84,6 +84,22 @@ interface MorphRef { mesh: THREE.Mesh; index: number }
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const clamp = (v: number, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v));
 
+/** Rounded-rect path without relying on ctx.roundRect (Safari < 16 lacks it). */
+function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+  const rad = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + rad, y);
+  ctx.lineTo(x + w - rad, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
+  ctx.lineTo(x + w, y + h - rad);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+  ctx.lineTo(x + rad, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
+  ctx.lineTo(x, y + rad);
+  ctx.quadraticCurveTo(x, y, x + rad, y);
+  ctx.closePath();
+}
+
 export class AgentAvatar {
   private renderer!: THREE.WebGLRenderer;
   private scene!: THREE.Scene;
@@ -94,6 +110,8 @@ export class AgentAvatar {
   private faceCtx!: CanvasRenderingContext2D;
   private faceTexture!: THREE.CanvasTexture;
   private arc: THREE.Mesh | null = null;
+  // 0..1 while the page is scrolling the widget past you, null when it owns nothing
+  private scrub: number | null = null;
   private clock = new THREE.Clock();
   private raf = 0;
 
@@ -206,7 +224,7 @@ export class AgentAvatar {
     // a chrome band across the eyes: high-gloss metal read as a ball bearing and
     // the band hid the eyes at most viewing angles.
     const skull = new THREE.Mesh(
-      new RoundedBoxGeometry(1.15, 1.35, 1.0, 6, 0.42),
+      new RoundedBoxGeometry(1.15, 1.35, 1.0, 6, 0.2),
       new THREE.MeshStandardMaterial({
         color: 0x2a2f3d,
         metalness: 0.35,
@@ -216,36 +234,28 @@ export class AgentAvatar {
     );
     this.head.add(skull);
 
-    // The faceplate sits slightly inside the front face, so the visor reads as a
-    // screen set into a shell rather than a sticker on top of one.
-    const plate = new THREE.Mesh(
-      new RoundedBoxGeometry(0.92, 1.08, 0.08, 4, 0.34),
-      new THREE.MeshStandardMaterial({ color: 0x0b0e15, metalness: 0.2, roughness: 0.32, envMapIntensity: 0.6 }),
-    );
-    plate.position.set(0, 0.02, 0.45);
-    this.head.add(plate);
-
     // The face itself: vector-drawn onto a canvas so every viseme is exact.
     this.faceCanvas = document.createElement('canvas');
-    this.faceCanvas.width = 640;
-    this.faceCanvas.height = 560;
+    this.faceCanvas.width = 540;
+    this.faceCanvas.height = 640;
     this.faceCtx = this.faceCanvas.getContext('2d')!;
     this.faceTexture = new THREE.CanvasTexture(this.faceCanvas);
     this.faceTexture.colorSpace = THREE.SRGBColorSpace;
     this.faceTexture.anisotropy = 4;
 
     // Additive: the visor is emissive, so the drawing only ever adds light and
-    // nothing has to be painted "dark" over the plate.
+    // nothing has to be painted "dark" to sit on a panel.
     const face = new THREE.Mesh(
       new THREE.PlaneGeometry(0.86, 1.02),
       new THREE.MeshBasicMaterial({
         map: this.faceTexture,
         transparent: true,
         depthWrite: false,
+        toneMapped: false,
         blending: THREE.AdditiveBlending,
       }),
     );
-    face.position.set(0, 0.02, 0.5);
+    face.position.set(0, 0.02, 0.512);
     face.name = 'face';
     this.head.add(face);
   }
@@ -261,6 +271,17 @@ export class AgentAvatar {
         (mesh.material as THREE.MeshBasicMaterial).color.copy(color);
       }
     });
+  }
+
+  /**
+   * Hand the camera to page scroll: 0 as the widget enters the viewport, 1 as it
+   * leaves. It arcs past the subject - high and far, through the settled
+   * framing, then low and slightly the other side - instead of pushing straight
+   * in, which is what makes a scrubbed hero read as a flight rather than a zoom.
+   * The subject stays centred because the camera looks at it.
+   */
+  setScrub(progress: number | null) {
+    this.scrub = progress === null ? null : Math.min(1, Math.max(0, progress));
   }
 
   drive(frame: Partial<FaceFrame>) {
@@ -399,7 +420,24 @@ export class AgentAvatar {
     this.head.rotation.y = this.current.headYaw + sway * 0.4 + this.pointer.x * 0.28;
     this.head.rotation.x = this.current.headPitch + nod - this.pointer.y * 0.16;
     this.head.rotation.z = this.current.headRoll + sway * 0.18;
-    this.camera.position.x = this.pointer.x * 0.16;
+    // the pointer owns the sway, scroll owns the dolly; both are smoothed so a
+    // hard flick reads as a camera move instead of a teleport
+    const eased = this.scrub === null ? 0 : this.scrub * this.scrub * (3 - 2 * this.scrub);
+    const arc3 = (a: number, b: number, c: number) =>
+      this.scrub === null ? b : eased < 0.5 ? lerp(a, b, eased * 2) : lerp(b, c, (eased - 0.5) * 2);
+    const dolly = 1 - Math.pow(0.0025, dt);
+    this.camera.position.x = lerp(
+      this.camera.position.x,
+      arc3(-0.26, 0, 0.22) + this.pointer.x * 0.16,
+      dolly,
+    );
+    this.camera.position.y = lerp(
+      this.camera.position.y,
+      arc3(0.42, 0.1, -0.14) - this.pointer.y * 0.06,
+      dolly,
+    );
+    this.camera.position.z = lerp(this.camera.position.z, arc3(4.25, 3.6, 3.95), dolly);
+    this.camera.lookAt(0, 0.04, 0);
 
     // the arc is the only standing "live" tell, and it only lights up on voice
     if (this.arc) {
@@ -457,6 +495,36 @@ export class AgentAvatar {
 
     const accent = this.accent;
     const cx = W / 2;
+
+    // ---- screen -----------------------------------------------------
+    // There is no separate faceplate mesh: with additive blending a dark inset
+    // cannot be painted over the shell, so the display is drawn here as a dim
+    // wash with a hairline edge. One layer, nothing to clip against.
+    const bx = W * 0.055;
+    const by = H * 0.05;
+    ctx.save();
+    roundRect(ctx, bx, by, W - bx * 2, H - by * 2, W * 0.16);
+    const screen = ctx.createLinearGradient(0, by, 0, H - by);
+    screen.addColorStop(0, 'rgba(64,92,150,0.30)');
+    screen.addColorStop(0.55, 'rgba(34,50,88,0.20)');
+    screen.addColorStop(1, 'rgba(18,28,52,0.26)');
+    ctx.fillStyle = screen;
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgba(150,185,245,0.30)';
+    ctx.stroke();
+    // top sheen inside the bezel, so the panel reads as glass
+    ctx.restore();
+    ctx.save();
+    roundRect(ctx, bx, by, W - bx * 2, H - by * 2, W * 0.16);
+    ctx.clip();
+    const sheen = ctx.createLinearGradient(0, by, 0, by + H * 0.26);
+    sheen.addColorStop(0, 'rgba(190,215,255,0.16)');
+    sheen.addColorStop(1, 'rgba(190,215,255,0)');
+    ctx.fillStyle = sheen;
+    ctx.fillRect(bx, by, W - bx * 2, H * 0.26);
+    ctx.restore();
+
     const eyeY = H * 0.36;
     const eyeDX = W * 0.13;
     const mouthY = H * 0.72;

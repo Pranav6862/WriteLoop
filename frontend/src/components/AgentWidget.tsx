@@ -9,7 +9,8 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import clsx from 'clsx';
-import { IconSwap } from './Motion';
+import { IconSwap, useReducedMotion } from './Motion';
+import { attachScrollScrub } from '../lib/scrollScrub';
 import {
   Check,
   Mic,
@@ -105,8 +106,17 @@ const AgentWidget = (props: AgentWidgetProps) => {
   // bumped once per answer so the speaking bloom replays instead of sticking
   const [speakSeq, setSpeakSeq] = useState(0);
   const [suggest, setSuggest] = useState<string[]>([]);
-  const [stubNote, setStubNote] = useState<string | null>(stub ? 'This agent is running in stub mode: replies are scripted so the body and voice can be tested without a model.' : null);
+  // 'model' = a real completion, 'stub' = scripted by the server, 'offline' =
+  // assembled from the persona's own notes because no provider answered. All
+  // three are labelled in the UI; none of them pretend to be the others.
+  const [answerSource, setAnswerSource] = useState<'model' | 'stub' | 'offline'>(stub ? 'stub' : 'model');
+  const [stubNote, setStubNote] = useState<string | null>(
+    stub
+      ? 'This agent is running in stub mode: replies are scripted so the body and voice can be tested without a model.'
+      : null,
+  );
 
+  const reduced = useReducedMotion();
   const hasTTS = useMemo(() => ttsSupported(), []);
   const hasSTT = useMemo(() => sttSupported(), []);
 
@@ -236,6 +246,23 @@ const AgentWidget = (props: AgentWidgetProps) => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' });
   }, [turns, interim]);
 
+  /* -------------------------------------------------------- scroll-scrubbed camera */
+  // The widget's own travel through the viewport drives a slow camera arc. No
+  // extra scroll height, no layout change - it is motion layered onto what is
+  // already there, and it is off entirely under prefers-reduced-motion.
+  useEffect(() => {
+    const host = stageRef.current;
+    if (!host || reduced) return undefined;
+    const stop = attachScrollScrub({
+      el: host,
+      onChange: (progress) => avatarRef.current?.setScrub(progress),
+    });
+    return () => {
+      stop();
+      avatarRef.current?.setScrub(null);
+    };
+  }, [reduced]);
+
   /* ------------------------------------------------------------- speaking */
   const say = useCallback(
     (text: string) => {
@@ -306,8 +333,15 @@ const AgentWidget = (props: AgentWidgetProps) => {
         });
         setRemaining(response.remaining_this_minute ?? null);
         setSuggest(response.suggestions ?? []);
-        if (response.provider === 'stub') {
+        const source =
+          response.provider === 'stub' ? 'stub' : response.provider === 'offline' ? 'offline' : 'model';
+        setAnswerSource(source);
+        if (source === 'stub') {
           setStubNote('Scripted stub replies (AGENT_STUB=true on the server) — the 3D body and the voice are real, the words are not.');
+        } else if (source === 'offline') {
+          setStubNote('No language model is reachable from this server, so this was assembled from the notes the site owner wrote. The body, the lip-sync and the voice are still real.');
+        } else {
+          setStubNote(null);
         }
         setTurns((prev) => [...prev, { role: 'agent', text: response.reply }]);
         onAnswer?.(response);
@@ -448,8 +482,10 @@ const AgentWidget = (props: AgentWidgetProps) => {
             <span className="osd w-fit rounded bg-black/50 px-2 py-1 text-white/60 backdrop-blur">
               rendered in your browser
             </span>
-            {stub && (
-              <span className="osd w-fit rounded bg-amber-400/20 px-2 py-1 text-amber-200">stub replies</span>
+            {answerSource !== 'model' && (
+              <span className="osd w-fit rounded bg-amber-400/20 px-2 py-1 text-amber-200">
+                {answerSource === 'stub' ? 'stub replies' : 'offline notes'}
+              </span>
             )}
             {morphInfo && (
               <span className="osd max-w-[220px] rounded bg-black/50 px-2 py-1 text-white/55 backdrop-blur">
@@ -537,9 +573,19 @@ const AgentWidget = (props: AgentWidgetProps) => {
           </div>
         )}
         {error && (
-          <p className="rounded-xl border border-red-400/30 bg-red-500/10 px-3 py-2 text-[11px] leading-relaxed text-red-200">
-            {error}
-          </p>
+          <div className="rounded-xl border border-red-400/30 bg-red-500/10 px-3 py-2 text-[12px] leading-relaxed text-red-200">
+            {/* the backend sends one plain sentence plus technical lines; the
+                sentence belongs in the panel, the rest stays available */}
+            {error.split('\n')[0]}
+            {error.includes('\n') && (
+              <details className="mt-1.5">
+                <summary className="cursor-pointer text-[11px] text-red-200/60">Provider detail</summary>
+                <p className="osd mt-1 whitespace-pre-line text-[10.5px] leading-relaxed text-red-200/60">
+                  {error.split('\n').slice(1).join('\n').trim()}
+                </p>
+              </details>
+            )}
+          </div>
         )}
         {stubNote && (
           <p className="rounded-xl border border-amber-300/25 bg-amber-400/10 px-3 py-2 text-[11px] leading-relaxed text-amber-100/90">

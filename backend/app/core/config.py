@@ -41,6 +41,11 @@ class Settings(BaseSettings):
     # viseme timeline and the voice can be tested without a language model.
     # The widget labels these replies as a stub - it never passes them off as AI.
     AGENT_STUB: bool = False
+    # When the whole free text chain fails, answer from the persona's own notes
+    # instead of erroring out. The reply is labelled "offline" so the widget can
+    # say so: a talking body that refuses to speak is worse than one that admits
+    # it has no model attached.
+    AGENT_OFFLINE_FALLBACK: bool = True
     # Comma-separated origins allowed to iframe the widget. "*" keeps it open,
     # which is what a public embed needs; lock it down on a busy deployment.
     AGENT_ALLOWED_ORIGINS: str = "*"
