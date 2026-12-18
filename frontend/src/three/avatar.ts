@@ -242,7 +242,7 @@ export class AgentAvatar {
     this.faceTexture.anisotropy = 4;
 
     // Additive: the visor is emissive, so the drawing only ever adds light and
-    // nothing has to be painted "dark" over the plate.
+    // nothing has to be painted "dark" to sit on a panel.
     const face = new THREE.Mesh(
       new THREE.PlaneGeometry(0.86, 1.02),
       new THREE.MeshBasicMaterial({
