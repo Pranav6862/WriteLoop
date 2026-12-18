@@ -9,28 +9,33 @@
  *     landing page promises is literally what ships.
  */
 import { lazy, Suspense, useState } from 'react';
+import { Reveal } from './Motion';
 import { Code2, MousePointerClick, Sparkles, Volume2, Zap } from 'lucide-react';
 import { AgentPersona, fetchPersonas } from '../lib/agent';
 
 const AgentWidget = lazy(() => import('../components/AgentWidget'));
 
+/**
+ * Three ways to get a 3D agent, in the order a builder would actually weigh them.
+ * One line each: the landing page sells, the README argues.
+ */
 const ROUTES: { title: string; body: string; badge: string; good: boolean }[] = [
   {
-    title: 'Embed someone else’s Hugging Face Space',
-    body: 'Fastest to stand up: an <iframe> at a community talking-avatar Space. But their model, their prompt, their uptime and their data handling end up inside your brand — and Spaces sleep when idle.',
-    badge: 'quick · not yours',
+    title: 'iframe a Hugging Face Space',
+    body: 'Fast to stand up, but the model, prompt, uptime and data handling belong to a stranger.',
+    badge: 'yours? no',
     good: false,
   },
   {
-    title: 'Build on the three.ws stack',
-    body: 'Apache-2.0 3D agent tooling: rigged GLB avatars with 52 ARKit blendshapes and 15 visemes, rig retargeting, free-first model routing. Strong choice if you want to own the whole pipeline and ship a real body.',
-    badge: 'powerful · more work',
+    title: 'Build on three.ws',
+    body: 'Apache-2.0 stack: rigged GLB avatars, 52 ARKit blendshapes, free-first model routing.',
+    badge: 'more work',
     good: true,
   },
   {
-    title: 'Own the loop with Three.js + Web Speech',
-    body: 'What WriteLoop does: your persona and knowledge on the server, the face and voice computed on the visitor’s device. No avatar service, no TTS bill, and the styling matches your site instead of a widget vendor’s.',
-    badge: 'what we ship',
+    title: 'Own the loop — what WriteLoop ships',
+    body: 'Your persona and knowledge on the server, face and voice on the visitor’s device.',
+    badge: 'no bill',
     good: true,
   },
 ];
@@ -86,39 +91,48 @@ const AgentShowcase = () => {
                 { icon: Code2, k: '~2 min', v: 'paste one iframe, no SDK' },
                 { icon: Volume2, k: '0 ₹', v: 'voice + 3D run on-device' },
                 { icon: Zap, k: '12 / min', v: 'per-visitor reply budget' },
-              ].map((stat) => {
+              ].map((stat, i) => {
                 const Icon = stat.icon;
                 return (
-                  <div key={stat.k} className="hairline rounded-2xl bg-ink-850/70 p-4">
-                    <Icon className="h-4 w-4 text-brand-200" />
+                  <Reveal
+                    key={stat.k}
+                    as="div"
+                    delay={i * 90}
+                    className="hairline sheen rounded-2xl bg-ink-850/70 p-4 transition-transform duration-300 hover:-translate-y-1"
+                  >
+                    <Icon className="h-4 w-4 text-brand-200 float-slow" style={{ animationDelay: `${i * 400}ms` }} />
                     <p className="font-display mt-3 text-xl font-bold text-white">{stat.k}</p>
                     <p className="mt-0.5 text-[12px] leading-snug text-white/55">{stat.v}</p>
-                  </div>
+                  </Reveal>
                 );
               })}
             </div>
 
             <div className="mt-10">
               <h3 className="font-display text-sm font-semibold uppercase tracking-[0.14em] text-white/45">
-                The three ways to get a 3D agent, honestly
+                The three ways to do this
               </h3>
-              <div className="mt-4 space-y-3">
-                {ROUTES.map((route) => (
-                  <div key={route.title} className="hairline rounded-2xl bg-ink-900/60 p-5">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <p className="font-display text-[15px] font-semibold text-white">{route.title}</p>
-                      <span
-                        className={
-                          route.good
-                            ? 'rounded-md bg-emerald-400/15 px-2 py-0.5 font-mono text-[10px] uppercase tracking-wide text-emerald-300'
-                            : 'rounded-md bg-amber-400/15 px-2 py-0.5 font-mono text-[10px] uppercase tracking-wide text-amber-300'
-                        }
-                      >
-                        {route.badge}
-                      </span>
-                    </div>
-                    <p className="mt-2 text-sm leading-relaxed text-white/60">{route.body}</p>
-                  </div>
+              <div className="mt-4 grid gap-3 sm:grid-cols-3">
+                {ROUTES.map((route, i) => (
+                  <Reveal
+                    key={route.title}
+                    as="div"
+                    delay={i * 100}
+                    className="group hairline relative overflow-hidden rounded-2xl bg-ink-900/60 p-4 transition-transform duration-300 hover:-translate-y-1"
+                  >
+                    <span
+                      className={
+                        route.good
+                          ? 'rounded-md bg-emerald-400/15 px-2 py-0.5 font-mono text-[9px] uppercase tracking-wide text-emerald-300'
+                          : 'rounded-md bg-amber-400/15 px-2 py-0.5 font-mono text-[9px] uppercase tracking-wide text-amber-300'
+                      }
+                    >
+                      {route.badge}
+                    </span>
+                    <p className="font-display mt-2.5 text-[13px] font-semibold leading-snug text-white">{route.title}</p>
+                    <p className="mt-1.5 text-[12px] leading-relaxed text-white/55">{route.body}</p>
+                    <span className="absolute inset-x-4 bottom-0 h-px origin-left scale-x-0 bg-gradient-to-r from-brand-400 to-transparent transition-transform duration-500 group-hover:scale-x-100" />
+                  </Reveal>
                 ))}
               </div>
             </div>
