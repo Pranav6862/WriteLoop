@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../store/authStore';
 import api from '../api/axios';
-import { PenTool, Eye, EyeOff } from 'lucide-react';
+import {Eye, EyeOff, Clapperboard} from 'lucide-react';
 
 const LoginPage = () => {
   const [email, setEmail] = useState('');
@@ -38,9 +38,15 @@ const LoginPage = () => {
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
       <div className="sm:mx-auto sm:w-full sm:max-w-md">
-        <div className="flex justify-center">
-          <PenTool className="text-blue-600 w-12 h-12" />
+        <div className="flex items-center justify-center gap-2">
+          <span className="grid h-11 w-11 place-items-center rounded-xl bg-gradient-to-br from-brand-500 to-neon-violet text-white shadow-glow">
+            <Clapperboard className="h-6 w-6" />
+          </span>
+          <span className="font-display text-2xl font-bold tracking-tight text-gray-900">WriteLoop</span>
         </div>
+        <p className="mt-1.5 text-center text-xs uppercase tracking-[0.18em] text-gray-400">
+          free AI video studio
+        </p>
         <h2 className="mt-6 text-center text-3xl font-extrabold text-gray-900">Sign in to your account</h2>
         <p className="mt-2 text-center text-sm text-gray-600">
           Or{' '}
