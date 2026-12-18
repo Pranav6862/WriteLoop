@@ -33,58 +33,66 @@ def _estimate_tokens(text: str) -> int:
     return max(1, len(text) // 4)
 
 
-def _via_g4f(prompt: str) -> Optional[str]:
-    global last_error
-    """Free, unofficial hosted-chat completion. Tries the APIs different g4f
-    releases expose, because the library has changed shape several times."""
+def _via_g4f(messages: list[dict[str, str]]) -> tuple[Optional[str], str]:
+    """Free, unofficial hosted-chat completion. Returns (text, error).
+
+    Measured against g4f 9.2.8, whose API no longer matches the shape most
+    examples assume: the OpenAI-compatible entry point is ``g4f.client.Client``
+    (``.chat.completions.create``), ``g4f.Client`` is a stub with no
+    ``__enter__``, and ``provider="Auto"`` is rejected outright ("Provider not
+    found"). ``model`` is required on the class API. Everything below is cased
+    out for that, with the pre-9 ``ChatCompletion.create`` kept as a fallback.
+    """
     import g4f  # imported lazily: the video product must boot without it
 
-    messages = [
+    errors: list[str] = []
+    conversation = messages if any(m.get("role") == "system" for m in messages) else [
         {"role": "system", "content": SYSTEM_PROMPT},
-        {"role": "user", "content": prompt},
+        *messages,
     ]
 
-    client = getattr(g4f, "Client", None)
-    if client is not None:
-        try:
-            with client(provider="Auto") as active:
-                completion = active.create_completion(
-                    model="google/gemini-flash-1.5",
-                    messages=messages,
+    try:
+        from g4f.client import Client as OpenStyleClient
+
+        client = OpenStyleClient()
+        for model in ("google/gemini-flash-1.5", "gpt-4o-mini"):
+            try:
+                completion = client.chat.completions.create(
+                    messages=conversation,
+                    model=model,
                     stream=False,
+                    timeout=settings.TEXT_REQUEST_TIMEOUT,
                 )
-            text = (completion or {}).get("content")
-            if text:
-                return str(text).strip()
-        except Exception as exc:
-            last_error = f"g4f Client: {exc}"
+                choices = getattr(completion, "choices", None)
+                text = str((choices[0].message.content if choices else "") or "").strip()
+                if text:
+                    return text, ""
+                errors.append(f"g4f {model}: empty completion")
+            except Exception as exc:  # noqa: BLE001 - provider soup
+                errors.append(f"g4f {model}: {exc}")
+    except Exception as exc:  # noqa: BLE001 - library/import level breakage
+        errors.append(f"g4f client: {exc}")
 
     create = getattr(getattr(g4f, "ChatCompletion", None), "create", None)
     if create is not None:
-        attempts = []
-        if hasattr(g4f, "models") and getattr(g4f.models, "default", None):
-            attempts.append({"model": g4f.models.default})
-        attempts += [{"model": "gpt-4o-mini", "provider": "Auto"}, {"model": None}]
-        for kwargs in attempts:
-            kwargs = {k: v for k, v in kwargs.items() if v is not None}
-            try:
-                response = create(messages=messages, stream=False, **kwargs)
-                if isinstance(response, dict):
-                    response = response.get("content")
-                text = str(response or "").strip()
-                if text and not text.lower().startswith(("error", "no response")):
-                    return text
-                last_error = f"g4f returned: {text[:160]}"
-            except Exception as exc:
-                last_error = f"g4f {kwargs}: {exc}"
-    return None
+        try:
+            response = create(model="gpt-4o-mini", messages=conversation, stream=False)
+            if isinstance(response, dict):
+                response = response.get("content")
+            text = str(response or "").strip()
+            if text and not text.lower().startswith(("error", "no response")):
+                return text, ""
+            errors.append(f"g4f legacy: {text[:120] or 'nothing returned'}")
+        except Exception as exc:  # noqa: BLE001
+            errors.append(f"g4f legacy: {exc}")
+
+    return None, " | ".join(errors[-2:]) or "g4f made no attempt"
 
 
-def _via_openai(messages: list[dict[str, str]]) -> Optional[str]:
-    global last_error
+def _via_openai(messages: list[dict[str, str]]) -> tuple[Optional[str], str]:
     key = settings.OPENAI_API_KEY
     if not key or key == "sk-placeholder":
-        return None
+        return None, "no API key configured"
     try:
         from openai import OpenAI
 
@@ -95,10 +103,9 @@ def _via_openai(messages: list[dict[str, str]]) -> Optional[str]:
             timeout=settings.TEXT_REQUEST_TIMEOUT,
         )
         text = (response.choices[0].message.content or "").strip()
-        return text or None
-    except Exception as exc:
-        last_error = f"openai: {exc}"
-    return None
+        return (text or None, "" if text else "empty completion")
+    except Exception as exc:  # noqa: BLE001
+        return None, f"openai: {exc}"
 
 
 def complete(messages: list[dict[str, str]]) -> tuple[str, int, str]:
@@ -114,21 +121,30 @@ def complete(messages: list[dict[str, str]]) -> tuple[str, int, str]:
 
     for name in settings.text_provider_chain:
         try:
-            text = _via_g4f(messages) if name == "g4f" else _via_openai(messages) if name == "openai" else None
-        except Exception as exc:  # library/import level breakage
-            text = None
-            failures.append(f"{name}: {exc} ({last_error or 'no detail'})")
+            if name == "g4f":
+                text, detail = _via_g4f(messages)
+            elif name == "openai":
+                text, detail = _via_openai(messages)
+            else:
+                text, detail = None, "unknown provider"
+        except Exception as exc:  # noqa: BLE001 - library/import level breakage
+            text, detail = None, str(exc)
         if text:
             last_provider = name
             return text, _estimate_tokens(text), name
-        failures.append(f"{name}: {last_error or 'no usable response'}")
+        # "No module named g4f" is an install problem, not a provider outage:
+        # say so, because the remedy is different.
+        if "No module named" in detail:
+            detail = f"not installed (pip install -r requirements.txt) — {detail}"
+        failures.append(f"{name}: {detail or 'no usable response'}")
 
     last_provider = "none"
+    last_error = "; ".join(failures)
     detail = "\n".join(f"  - {line}" for line in failures)
     raise RuntimeError(
-        "The free text providers did not answer. They are unofficial and rate limited by design, "
-        f"so this happens sometimes.\n{detail}\n\n"
-        "Set OPENAI_API_KEY in backend/.env (or update TEXT_PROVIDERS) to make this reliable. "
+        "No text provider could answer, so this reply would not have been real. "
+        f"The free chain is unofficial and rate limited by design.\n{detail}\n\n"
+        "Set OPENAI_API_KEY in backend/.env (or edit TEXT_PROVIDERS) to make this reliable. "
         "Video rendering does not depend on any of this."
     )
 

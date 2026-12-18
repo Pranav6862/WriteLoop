@@ -209,6 +209,102 @@ def stub_answer(persona_id: str, message: str) -> tuple[str, int, str]:
     return spokenise(text), len(text) // 4, "stub"
 
 
+# ---------------------------------------------------------------------------
+# Offline answers. Used when g4f and OpenAI both fail. This is *not* a model:
+# it ranks sentences the site owner (and WriteLoop's own verified product notes)
+# actually wrote against the visitor's question. The route reports
+# provider="offline" so the widget can label the reply out loud.
+# ---------------------------------------------------------------------------
+
+_STOPWORDS = frozenset(
+    """a an and any are as at be been but by can could did do does for from get got has have
+    he her his how i if in into is it its just like me might my no not of on one or our out
+    she should so than that the their them then there these they this to too us very was we
+    were what when where which who will with would you your""".split()
+)
+
+
+def _stem(word: str) -> str:
+    for suffix in ("ing", "ies", "ed", "es", "s", "e"):
+        if word.endswith(suffix) and len(word) - len(suffix) >= 4:
+            return word[: -len(suffix)]
+    return word
+
+
+# A small fold, not a thesaurus: these are the words a visitor uses for the two
+# things the notes actually talk about.
+_SYNONYMS = {
+    "websit": "site", "webpag": "page", "page": "site", "domain": "site",
+    "clip": "video", "footage": "video", "render": "video", "output": "video",
+    "price": "cost", "pricing": "cost", "charge": "cost", "paid": "cost",
+    "telephon": "phone", "tablet": "phone",
+}
+
+
+def _tokens(text: str) -> set[str]:
+    return {
+        _SYNONYMS.get(_stem(w), _stem(w))
+        for w in re.findall(r"[a-z]{3,}", (text or "").lower())
+        if w not in _STOPWORDS
+    }
+
+
+_PRODUCT_NOTES: tuple[str, ...] = (
+    "Free renders run on Hugging Face ZeroGPU's shared allowance: about 2 GPU-minutes a day anonymously, "
+    "5 with a free account and 40 on PRO.",
+    "LTX-2 turns text into video with native audio, and Wan 2.2 animates a still image you upload.",
+    "WriteLoop does not resell GPU. The compute is ZeroGPU's free tier and the weights are open.",
+    "One clip asks the Space for up to 300 GPU-seconds, so on a busy day a render queues behind other people.",
+    "The 3D body you are watching is drawn by Three.js in this browser and the voice is your operating "
+    "system's speech engine, which is why embedding this agent costs nothing.",
+    "The agent drops into any site with one script tag, and it works on phones.",
+    "Pick the studio camera move by what the shot must say: a slow push-in for a reveal, an orbit for a "
+    "product, a drone descent for a place.",
+)
+
+
+def offline_answer(persona_id: str, message: str, knowledge: Optional[str] = None) -> str:
+    """Best deterministic reply from the persona's own notes."""
+    persona = PERSONAS_BY_ID.get(persona_id) or PERSONAS[0]
+    asked = _tokens(message)
+    corpus: list[str] = []
+    # The tagline describes the agent, it does not answer a question, so it is
+    # left out of the ranking and only used in the identity fallback below.
+    for source in (knowledge or "",):
+        corpus.extend(part.strip() for part in re.split(r"(?<=[.!?])\s+", source) if len(part.strip()) > 24)
+    corpus.extend(_PRODUCT_NOTES)
+
+    # Overlap alone favours the longest sentence, so score by cosine-ish density
+    # and let the site owner's own words win ties.
+    import math
+
+    scored = sorted(
+        (
+            (
+                len(asked & _tokens(line)) / max(1.0, math.sqrt(len(asked) * max(1, len(_tokens(line))))),
+                index,
+                line,
+            )
+            for index, line in enumerate(dict.fromkeys(corpus))
+        ),
+        key=lambda row: (-row[0], row[1]),
+    )
+    scored = [(value, index, line) for value, index, line in scored if value > 0]
+    # Stay in the site owner's own words when they covered the question: mixing a
+    # visitor's policy question with WriteLoop product notes reads as evasion.
+    in_knowledge = {i for _, i, _ in scored if i < len(corpus) - len(_PRODUCT_NOTES)}
+    picked = [
+        line
+        for _, _, line in (scored[:2] if not in_knowledge else [row for row in scored[:2] if row[1] in in_knowledge] or scored[:1])
+    ][:2]
+    if not picked:
+        picked = [
+            "No language model is connected to this server, so I can only answer from my own notes.",
+            f"I am {persona['name']}: {persona['tagline'].rstrip('.')}.",
+        ]
+    return "From my notes: " + " ".join(picked)
+
+
 def answer(
     *,
     persona_id: Optional[str],
@@ -224,8 +320,17 @@ def answer(
     if getattr(settings, "AGENT_STUB", False):
         return stub_answer(resolved, message)
 
+    from app.core.config import settings as app_settings
     from app.services.ai_generator import complete
 
     messages = build_messages(persona_id, message, history, knowledge, max_history)
-    text, tokens, provider = complete(messages)
+    try:
+        text, tokens, provider = complete(messages)
+    except RuntimeError:
+        # The providers are unreachable, not slow. Answer honestly from notes
+        # rather than showing the visitor a stack of provider errors.
+        if not getattr(app_settings, "AGENT_OFFLINE_FALLBACK", True):
+            raise
+        text = offline_answer(resolved, message, knowledge)
+        return spokenise(text), max(1, len(text) // 4), "offline"
     return spokenise(text), tokens, provider
