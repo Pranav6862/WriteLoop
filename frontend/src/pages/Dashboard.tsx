@@ -83,13 +83,13 @@ const Dashboard = () => {
           <div className="flex flex-wrap items-center gap-2.5">
             <Link
               to="/app/studio"
-              className="flex items-center gap-2 rounded-xl bg-white px-5 py-3.5 text-sm font-semibold text-ink-950 transition hover:bg-brand-100"
+              className="flex items-center gap-2 rounded-xl bg-white px-5 py-3.5 text-sm font-semibold text-ink-950 transition-colors duration-140 hover:bg-brand-100"
             >
               <Wand2 className="h-[18px] w-[18px]" /> New clip <ArrowRight className="h-4 w-4" />
             </Link>
             <Link
               to="/app/agent"
-              className="flex items-center gap-2 rounded-xl hairline glass px-5 py-3.5 text-sm font-semibold text-white/85 transition hover:bg-white/10"
+              className="flex items-center gap-2 rounded-xl hairline glass px-5 py-3.5 text-sm font-semibold text-white/85 transition-colors duration-140 hover:bg-white/10"
             >
               <MessageSquareText className="h-[18px] w-[18px]" /> 3D agent for my site
             </Link>
@@ -102,7 +102,7 @@ const Dashboard = () => {
             <Link
               key={m.id}
               to="/app/studio"
-              className="flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.05] px-2.5 py-1.5 text-xs font-medium text-white/75 transition hover:border-white/25 hover:text-white"
+              className="flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.05] px-2.5 py-1.5 text-xs font-medium text-white/75 transition-[border-color,color] duration-140 hover:border-white/25 hover:text-white"
             >
               <span className="text-white/40">{m.glyph}</span> {m.label}
             </Link>
@@ -163,7 +163,7 @@ const Dashboard = () => {
               <Link
                 key={job.id}
                 to="/app/videos"
-                className="group overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm transition hover:shadow-md"
+                className="group overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm transition-shadow duration-240 ease-soft hover:shadow-md"
               >
                 <div className={`relative aspect-video ${job.status === 'succeeded' ? 'bg-ink-900' : 'bg-gray-100'}`}>
                   {job.status === 'succeeded' && clipSrc(job) ? (

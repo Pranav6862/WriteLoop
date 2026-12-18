@@ -402,7 +402,10 @@ const AgentWidget = (props: AgentWidgetProps) => {
           <p className="truncate font-display text-sm font-semibold">{header}</p>
           <p className="truncate text-[12px] text-white/45">{role}</p>
         </div>
-        <span className="flex items-center gap-1.5 rounded-full bg-white/5 px-2.5 py-1 font-mono text-[10px] text-white/60">
+        <span
+          role="status"
+          className="flex items-center gap-1.5 rounded-full bg-white/5 px-2.5 py-1 text-[11px] text-white/60"
+        >
           <span className={clsx('h-1.5 w-1.5 rounded-full', dotColor, busy || phase === 'speaking' ? 'animate-blink' : '')} />
           {PHASE_LABEL[phase]}
         </span>
@@ -410,6 +413,7 @@ const AgentWidget = (props: AgentWidgetProps) => {
           <button
             type="button"
             onClick={reset}
+            aria-label="Clear the conversation"
             title="Clear the conversation"
             className="grid h-9 w-9 place-items-center rounded-md text-white/45 transition-[background-color,color] duration-140 hover:bg-white/10 hover:text-white"
           >
@@ -465,7 +469,13 @@ const AgentWidget = (props: AgentWidgetProps) => {
       </div>
 
       {/* -------------------------------------------------------- transcript */}
-      <div ref={scrollRef} className="scrollbar-dark min-h-0 flex-1 space-y-2.5 overflow-y-auto px-4 py-3.5">
+      <div
+        ref={scrollRef}
+        role="log"
+        aria-live="polite"
+        aria-label="Conversation"
+        className="scrollbar-dark min-h-0 flex-1 space-y-2.5 overflow-y-auto px-4 py-3.5"
+      >
         {turns.length === 0 && (
           <div className="h-full space-y-3">
             <p className="text-xs leading-relaxed text-white/45">
@@ -478,7 +488,7 @@ const AgentWidget = (props: AgentWidgetProps) => {
                     key={starter}
                     type="button"
                     onClick={() => void send(starter)}
-                    className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-left text-[11px] text-white/70 transition hover:border-brand-400/50 hover:text-white"
+                    className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-left text-[11px] text-white/70 transition-[border-color,color] duration-140 hover:border-brand-400/50 hover:text-white"
                   >
                     {starter}
                   </button>
@@ -511,7 +521,7 @@ const AgentWidget = (props: AgentWidgetProps) => {
                 key={option}
                 type="button"
                 onClick={() => void send(option)}
-                className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-[11px] text-white/70 transition hover:border-brand-400/50 hover:text-white"
+                className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-[11px] text-white/70 transition-[border-color,color] duration-140 hover:border-brand-400/50 hover:text-white"
               >
                 {option}
               </button>

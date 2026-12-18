@@ -360,7 +360,7 @@ const LandingPage = () => {
             <Link to="/login" className="px-2 py-2 text-sm font-medium text-white/70 hover:text-white">Log in</Link>
             <Link
               to="/register"
-              className="flex items-center gap-1.5 rounded-xl bg-white px-4 py-2 text-sm font-semibold text-ink-950 transition hover:bg-brand-100"
+              className="flex items-center gap-1.5 rounded-xl bg-white px-4 py-2 text-sm font-semibold text-ink-950 transition-colors duration-140 hover:bg-brand-100"
             >
               Start free <ArrowRight className="h-4 w-4" />
             </Link>
@@ -439,7 +439,7 @@ const LandingPage = () => {
                 </Link>
                 <a
                   href="#free"
-                  className="flex items-center justify-center gap-2 rounded-xl hairline glass px-7 py-4 text-base font-semibold text-white/85 transition hover:bg-white/10"
+                  className="flex items-center justify-center gap-2 rounded-xl hairline glass px-7 py-4 text-base font-semibold text-white/85 transition-colors duration-140 hover:bg-white/10"
                 >
                   Show me the real limits
                 </a>

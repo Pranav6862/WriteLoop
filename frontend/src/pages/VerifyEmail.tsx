@@ -44,7 +44,7 @@ const VerifyEmail = () => {
           {status === 'success' && (
             <div className="flex flex-col items-center">
               <CheckCircle className="h-16 w-16 text-green-500 mb-4" />
-              <h2 className="text-2xl font-bold text-gray-900 mb-2">Verified!</h2>
+              <h1 className="text-2xl font-bold text-gray-900 mb-2">Verified!</h1>
               <p className="text-gray-600 mb-6">{message}</p>
               <Link
                 to="/login"
@@ -58,7 +58,7 @@ const VerifyEmail = () => {
           {status === 'error' && (
             <div className="flex flex-col items-center">
               <XCircle className="h-16 w-16 text-red-500 mb-4" />
-              <h2 className="text-2xl font-bold text-gray-900 mb-2">Verification Failed</h2>
+              <h1 className="text-2xl font-bold text-gray-900 mb-2">Verification failed</h1>
               <p className="text-gray-600 mb-6">{message}</p>
               <Link
                 to="/register"

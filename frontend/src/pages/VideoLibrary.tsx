@@ -16,6 +16,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { apiError } from '../api/axios';
+import Dialog from '../components/Dialog';
 import { VideoJob, clipSrc, deleteRender, elapsedSeconds, fetchRenders, fetchVideoStats } from '../lib/video';
 
 const STATUS_STYLES: Record<string, string> = {
@@ -151,7 +152,7 @@ const VideoLibrary = () => {
             <button
               key={f}
               onClick={() => setFilter(f)}
-              className={`rounded-lg px-3 py-1.5 text-xs font-medium capitalize transition ${
+              className={`rounded-lg px-3 py-1.5 text-xs font-medium capitalize transition-colors duration-140 ${
                 filter === f ? 'bg-gray-900 text-white' : 'bg-white text-gray-600 border border-gray-200 hover:text-gray-900'
               }`}
             >
@@ -168,8 +169,17 @@ const VideoLibrary = () => {
       </div>
 
       {loading ? (
-        <div className="grid place-items-center py-24 text-gray-400">
-          <Loader2 className="h-6 w-6 animate-spin" />
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3" role="status" aria-busy="true" aria-label="Loading clips">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <div key={i} className="overflow-hidden rounded-2xl border border-gray-200 bg-white">
+              <div className="sk aspect-video w-full" />
+              <div className="space-y-2 p-4">
+                <div className="sk h-4 w-2/3 rounded" />
+                <div className="sk h-3 w-1/2 rounded" />
+              </div>
+            </div>
+          ))}
+          <p className="sr-only">Loading your clips…</p>
         </div>
       ) : filtered.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-gray-300 bg-white p-14 text-center">
@@ -193,12 +203,13 @@ const VideoLibrary = () => {
               <div key={job.id} className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
                 <button
                   onClick={() => (job.status === 'succeeded' && src ? setOpen(job) : undefined)}
-                  className={`relative block aspect-video w-full ${job.status === 'succeeded' ? 'bg-ink-900' : 'bg-gray-100'}`}
+                  aria-label={`Open clip: ${job.subject}`}
+                  className={`group relative block aspect-video w-full ${job.status === 'succeeded' ? 'bg-ink-900' : 'bg-gray-100'}`}
                 >
                   {job.status === 'succeeded' && src ? (
                     <>
                       <video src={src} muted playsInline className="h-full w-full object-cover" />
-                      <span className="absolute inset-0 grid place-items-center bg-black/0 transition group-hover:bg-black/20">
+                      <span className="absolute inset-0 grid place-items-center bg-black/0 transition-colors duration-140 group-hover:bg-black/25">
                         <span className="grid h-11 w-11 place-items-center rounded-full bg-white/90 text-gray-900 shadow">
                           <Play className="h-5 w-5" />
                         </span>
@@ -249,6 +260,7 @@ const VideoLibrary = () => {
                     <div className="flex gap-1">
                       <button
                         onClick={() => reuse(job)}
+                        aria-label="Reuse these settings"
                         title="Reuse these settings"
                         className="rounded-lg p-1.5 text-gray-500 hover:bg-gray-100 hover:text-gray-900"
                       >
@@ -266,6 +278,7 @@ const VideoLibrary = () => {
                       )}
                       <button
                         onClick={() => remove(job)}
+                        aria-label="Delete this clip"
                         title="Delete"
                         className="rounded-lg p-1.5 text-gray-500 hover:bg-red-50 hover:text-red-600"
                       >
@@ -280,12 +293,21 @@ const VideoLibrary = () => {
         </div>
       )}
 
-      {open && (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-black/80 p-4 backdrop-blur-sm" onClick={() => setOpen(null)}>
-          <div className="w-full max-w-3xl overflow-hidden rounded-2xl bg-ink-900 shadow-2xl" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center justify-between px-4 py-2.5">
+      <Dialog
+        open={!!open}
+        onClose={() => setOpen(null)}
+        label={open ? `Clip: ${open.subject}` : 'Clip'}
+        className="w-full max-w-3xl overflow-hidden rounded-2xl bg-ink-900 shadow-2xl"
+      >
+        {open && (
+          <div>
+            <div className="flex items-center justify-between gap-3 px-4 py-2.5">
               <p className="truncate font-display text-sm font-semibold text-white">{open.subject}</p>
-              <button onClick={() => setOpen(null)} className="text-white/50 hover:text-white">
+              <button
+                onClick={() => setOpen(null)}
+                aria-label="Close clip"
+                className="grid h-9 w-9 place-items-center rounded-lg text-white/50 transition-[background-color,color] duration-140 hover:bg-white/10 hover:text-white"
+              >
                 <X className="h-5 w-5" />
               </button>
             </div>
@@ -316,14 +338,14 @@ const VideoLibrary = () => {
               >
                 <RefreshCw className="h-4 w-4" /> Reuse settings
               </button>
-              <span className="ml-auto font-mono text-[11px] text-white/40">
+              <span className="osd ml-auto text-white/45">
                 {open.engine} · {open.duration_seconds}s · {open.audio ? 'audio' : 'silent'}
                 {open.gpu_seconds ? ` · ${open.gpu_seconds}s GPU` : ''}
               </span>
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </Dialog>
     </div>
   );
 };

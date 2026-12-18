@@ -245,6 +245,32 @@ html.js .rv.is-in { opacity: 1; transform: none; clip-path: inset(0 0 0 0); }
   background-size: 30px 100%;
 }
 
+/* ---------------------------------------------------------------- overlays */
+/* an overlay arrives instead of appearing: backdrop fades, panel rises, the
+   drawer slides. Transform and opacity only, so nothing relayouts. */
+.dialog-backdrop { animation: wl-fade var(--dur-fast) var(--ease-out-soft) both; }
+.dialog-in { animation: wl-dialog var(--dur-fast) var(--ease-out-soft) both; }
+.drawer-in { animation: wl-drawer var(--dur-base) var(--ease-out-soft) both; }
+@keyframes wl-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes wl-dialog {
+  from { opacity: 0; transform: translateY(8px) scale(0.985); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes wl-drawer { from { transform: translateX(-100%); } to { transform: none; } }
+
+/* skeletons hold the shape of the content that is coming; a centred spinner
+   does not, so the page jumps when data lands */
+.sk { position: relative; overflow: hidden; background: rgba(122, 128, 148, 0.16); }
+.sk::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.14), transparent);
+  animation: wl-sk 1.4s var(--ease-in-out) infinite;
+}
+@keyframes wl-sk { to { transform: translateX(100%); } }
+
 /* --------------------------------------------------------------- clip in */
 /* a finished render arrives as a focus pull: blurred poster -> sharp clip */
 .clip-in { animation: wl-clip-in var(--dur-reveal) var(--ease-out-soft) both; }
@@ -302,7 +328,8 @@ html.js .is-in .text-gradient-live { animation: wl-hue 6s var(--ease-in-out) 1; 
 @media (prefers-reduced-motion: reduce) {
   html.js .rv { opacity: 1 !important; transform: none !important; clip-path: none !important; transition: none !important; }
   .orb-a, .orb-b, .scrub, .caret, .mq-track, .roll-in, .bloom.is-on, .clip-in, .pulse-ring::before,
-  .sheen::before, .animate-kenburns, .animate-scan, .animate-blink, .animate-rise, .animate-spin, .animate-pulse,
+  .sheen::before, .sk::after, .dialog-backdrop, .dialog-in, .drawer-in, .clip-in,
+  .animate-kenburns, .animate-scan, .animate-blink, .animate-rise, .animate-spin, .animate-pulse,
   .text-gradient-live { animation: none !important; }
   .parallax { transform: none !important; }
   .rule-draw { transform: scaleX(1) !important; }

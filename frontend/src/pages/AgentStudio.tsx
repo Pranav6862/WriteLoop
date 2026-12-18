@@ -369,7 +369,7 @@ const AgentStudio = () => {
             <button
               type="submit"
               disabled={saving}
-              className="flex items-center gap-2 rounded-xl bg-gray-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-gray-800 disabled:opacity-60"
+              className="flex items-center gap-2 rounded-xl bg-gray-900 px-4 py-2.5 text-sm font-semibold text-white transition-colors duration-140 hover:bg-gray-800 disabled:opacity-60"
             >
               <Save className="h-4 w-4" /> {saving ? 'Saving…' : editingId ? 'Update agent' : 'Save & get embed code'}
             </button>
@@ -459,7 +459,8 @@ const AgentStudio = () => {
                     <button
                       type="button"
                       onClick={() => void remove(preset)}
-                      className="grid h-8 w-8 place-items-center rounded-lg text-gray-400 transition hover:bg-red-50 hover:text-red-600"
+                      aria-label={`Delete ${preset.name || 'this agent'}`}
+                      className="grid h-9 w-9 place-items-center rounded-lg text-gray-400 transition-[background-color,color] duration-140 hover:bg-red-50 hover:text-red-600"
                       title="Delete this agent"
                     >
                       <Trash2 className="h-4 w-4" />
