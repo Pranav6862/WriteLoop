@@ -9,7 +9,8 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import clsx from 'clsx';
-import { IconSwap } from './Motion';
+import { IconSwap, useReducedMotion } from './Motion';
+import { attachScrollScrub } from '../lib/scrollScrub';
 import {
   Check,
   Mic,
@@ -105,8 +106,17 @@ const AgentWidget = (props: AgentWidgetProps) => {
   // bumped once per answer so the speaking bloom replays instead of sticking
   const [speakSeq, setSpeakSeq] = useState(0);
   const [suggest, setSuggest] = useState<string[]>([]);
-  const [stubNote, setStubNote] = useState<string | null>(stub ? 'This agent is running in stub mode: replies are scripted so the body and voice can be tested without a model.' : null);
+  // 'model' = a real completion, 'stub' = scripted by the server, 'offline' =
+  // assembled from the persona's own notes because no provider answered. All
+  // three are labelled in the UI; none of them pretend to be the others.
+  const [answerSource, setAnswerSource] = useState<'model' | 'stub' | 'offline'>(stub ? 'stub' : 'model');
+  const [stubNote, setStubNote] = useState<string | null>(
+    stub
+      ? 'This agent is running in stub mode: replies are scripted so the body and voice can be tested without a model.'
+      : null,
+  );
 
+  const reduced = useReducedMotion();
   const hasTTS = useMemo(() => ttsSupported(), []);
   const hasSTT = useMemo(() => sttSupported(), []);
 
@@ -236,6 +246,23 @@ const AgentWidget = (props: AgentWidgetProps) => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' });
   }, [turns, interim]);
 
+  /* -------------------------------------------------------- scroll-scrubbed camera */
+  // The widget's own travel through the viewport drives a slow camera arc. No
+  // extra scroll height, no layout change - it is motion layered onto what is
+  // already there, and it is off entirely under prefers-reduced-motion.
+  useEffect(() => {
+    const host = stageRef.current;
+    if (!host || reduced) return undefined;
+    const stop = attachScrollScrub({
+      el: host,
+      onChange: (progress) => avatarRef.current?.setScrub(progress),
+    });
+    return () => {
+      stop();
+      avatarRef.current?.setScrub(null);
+    };
+  }, [reduced]);
+
   /* ------------------------------------------------------------- speaking */
   const say = useCallback(
     (text: string) => {
@@ -306,8 +333,15 @@ const AgentWidget = (props: AgentWidgetProps) => {
         });
         setRemaining(response.remaining_this_minute ?? null);
         setSuggest(response.suggestions ?? []);
-        if (response.provider === 'stub') {
+        const source =
+          response.provider === 'stub' ? 'stub' : response.provider === 'offline' ? 'offline' : 'model';
+        setAnswerSource(source);
+        if (source === 'stub') {
           setStubNote('Scripted stub replies (AGENT_STUB=true on the server) — the 3D body and the voice are real, the words are not.');
+        } else if (source === 'offline') {
+          setStubNote('No language model is reachable from this server, so this was assembled from the notes the site owner wrote. The body, the lip-sync and the voice are still real.');
+        } else {
+          setStubNote(null);
         }
         setTurns((prev) => [...prev, { role: 'agent', text: response.reply }]);
         onAnswer?.(response);
@@ -448,8 +482,10 @@ const AgentWidget = (props: AgentWidgetProps) => {
             <span className="osd w-fit rounded bg-black/50 px-2 py-1 text-white/60 backdrop-blur">
               rendered in your browser
             </span>
-            {stub && (
-              <span className="osd w-fit rounded bg-amber-400/20 px-2 py-1 text-amber-200">stub replies</span>
+            {answerSource !== 'model' && (
+              <span className="osd w-fit rounded bg-amber-400/20 px-2 py-1 text-amber-200">
+                {answerSource === 'stub' ? 'stub replies' : 'offline notes'}
+              </span>
             )}
             {morphInfo && (
               <span className="osd max-w-[220px] rounded bg-black/50 px-2 py-1 text-white/55 backdrop-blur">

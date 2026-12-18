@@ -110,6 +110,8 @@ export class AgentAvatar {
   private faceCtx!: CanvasRenderingContext2D;
   private faceTexture!: THREE.CanvasTexture;
   private arc: THREE.Mesh | null = null;
+  // 0..1 while the page is scrolling the widget past you, null when it owns nothing
+  private scrub: number | null = null;
   private clock = new THREE.Clock();
   private raf = 0;
 
@@ -271,6 +273,17 @@ export class AgentAvatar {
     });
   }
 
+  /**
+   * Hand the camera to page scroll: 0 as the widget enters the viewport, 1 as it
+   * leaves. It arcs past the subject - high and far, through the settled
+   * framing, then low and slightly the other side - instead of pushing straight
+   * in, which is what makes a scrubbed hero read as a flight rather than a zoom.
+   * The subject stays centred because the camera looks at it.
+   */
+  setScrub(progress: number | null) {
+    this.scrub = progress === null ? null : Math.min(1, Math.max(0, progress));
+  }
+
   drive(frame: Partial<FaceFrame>) {
     Object.assign(this.target, frame);
   }
@@ -407,7 +420,24 @@ export class AgentAvatar {
     this.head.rotation.y = this.current.headYaw + sway * 0.4 + this.pointer.x * 0.28;
     this.head.rotation.x = this.current.headPitch + nod - this.pointer.y * 0.16;
     this.head.rotation.z = this.current.headRoll + sway * 0.18;
-    this.camera.position.x = this.pointer.x * 0.16;
+    // the pointer owns the sway, scroll owns the dolly; both are smoothed so a
+    // hard flick reads as a camera move instead of a teleport
+    const eased = this.scrub === null ? 0 : this.scrub * this.scrub * (3 - 2 * this.scrub);
+    const arc3 = (a: number, b: number, c: number) =>
+      this.scrub === null ? b : eased < 0.5 ? lerp(a, b, eased * 2) : lerp(b, c, (eased - 0.5) * 2);
+    const dolly = 1 - Math.pow(0.0025, dt);
+    this.camera.position.x = lerp(
+      this.camera.position.x,
+      arc3(-0.26, 0, 0.22) + this.pointer.x * 0.16,
+      dolly,
+    );
+    this.camera.position.y = lerp(
+      this.camera.position.y,
+      arc3(0.42, 0.1, -0.14) - this.pointer.y * 0.06,
+      dolly,
+    );
+    this.camera.position.z = lerp(this.camera.position.z, arc3(4.25, 3.6, 3.95), dolly);
+    this.camera.lookAt(0, 0.04, 0);
 
     // the arc is the only standing "live" tell, and it only lights up on voice
     if (this.arc) {

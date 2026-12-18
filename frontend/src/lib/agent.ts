@@ -65,7 +65,11 @@ export interface PublicAgentConfig {
   provider_note?: string | null;
 }
 
-/** A reply whose provider is "stub" was scripted by the server, not a model. */
+/**
+ * provider tells you where the words came from: "g4f"/"openai" are real
+ * completions, "stub" is scripted by the server, and "offline" is assembled from
+ * the persona's own notes because no provider answered. Never a silent fake.
+ */
 
 export const fetchPersonas = async (): Promise<AgentPersonasResponse> =>
   (await api.get<AgentPersonasResponse>('/agent/personas')).data;
