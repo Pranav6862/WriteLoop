@@ -4,6 +4,7 @@ import { useAuthStore } from '../store/authStore';
 import api from '../api/axios';
 import Dialog from '../components/Dialog';
 import {Eye, EyeOff, Clapperboard} from 'lucide-react';
+import { IconSwap } from '../components/Motion';
 
 const LoginPage = () => {
   const [email, setEmail] = useState('');
@@ -108,14 +109,15 @@ const LoginPage = () => {
                 />
                 <button
                   type="button"
-                  className="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-600"
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  className="absolute inset-y-0 right-0 flex items-center pr-3 text-gray-400 transition-colors duration-140 hover:text-gray-600"
                   onClick={() => setShowPassword(!showPassword)}
                 >
-                  {showPassword ? (
-                    <EyeOff className="h-5 w-5" aria-hidden="true" />
-                  ) : (
-                    <Eye className="h-5 w-5" aria-hidden="true" />
-                  )}
+                  <IconSwap
+                    active={showPassword}
+                    off={<Eye className="h-5 w-5" aria-hidden="true" />}
+                    on={<EyeOff className="h-5 w-5" aria-hidden="true" />}
+                  />
                 </button>
               </div>
             </div>

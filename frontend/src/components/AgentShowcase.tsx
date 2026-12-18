@@ -131,7 +131,7 @@ const AgentShowcase = () => {
                     </span>
                     <p className="font-display mt-2.5 text-[13px] font-semibold leading-snug text-white">{route.title}</p>
                     <p className="mt-1.5 text-[12px] leading-relaxed text-white/55">{route.body}</p>
-                    <span className="absolute inset-x-4 bottom-0 h-px origin-left scale-x-0 bg-gradient-to-r from-brand-400 to-transparent transition-transform duration-500 group-hover:scale-x-100" />
+                    <span className="absolute inset-x-4 bottom-0 h-px origin-left scale-x-0 bg-gradient-to-r from-brand-400 to-transparent transition-transform duration-380 ease-soft group-hover:scale-x-100" />
                   </Reveal>
                 ))}
               </div>

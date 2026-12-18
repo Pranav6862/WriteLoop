@@ -82,6 +82,9 @@ export default {
         inout: 'cubic-bezier(.65,0,.35,1)',  /* = --ease-in-out    */
       },
       transitionDuration: {
+        // a bare `transition-*` used to land on Tailwind's 150ms, one off the
+        // scale; the default is the fast token so nothing hand-writes a timing
+        DEFAULT: '140ms',
         80: '80ms',
         140: '140ms',
         240: '240ms',

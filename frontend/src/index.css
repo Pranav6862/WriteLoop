@@ -37,6 +37,18 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+/* ------------------------------------------------------------ touch fields */
+/* iOS Safari zooms the whole page into any field under 16px, and no layout
+   choice prevents that - the type has to grow on touch screens. !important is
+   deliberate: utility classes like text-sm would otherwise out-rank it. */
+@media (hover: none) and (pointer: coarse) {
+  input,
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
+}
+
 /* ---------------------------------------------------------------- focus */
 :focus-visible {
   outline: 2px solid #8eb4ff;
@@ -244,6 +256,20 @@ html.js .rv.is-in { opacity: 1; transform: none; clip-path: inset(0 0 0 0); }
     radial-gradient(circle at 9px calc(100% - 7px), rgba(255, 255, 255, .13) 2.5px, transparent 3px);
   background-size: 30px 100%;
 }
+
+/* -------------------------------------------------------------- icon swaps */
+/* two glyphs in one grid cell: the crossfade never resizes the button, so the
+   control does not twitch when its meaning changes */
+.ic-swap { display: grid; place-items: center; }
+.ic-swap > span {
+  grid-area: 1 / 1;
+  display: grid;
+  place-items: center;
+  transition: opacity var(--dur-fast) var(--ease-out-soft),
+    transform var(--dur-fast) var(--ease-out-soft), filter var(--dur-fast) var(--ease-out-soft);
+}
+.ic-swap > .is-out { opacity: 0; transform: scale(.72) rotate(-8deg); filter: blur(2px); }
+.ic-swap > .is-in { opacity: 1; transform: none; filter: none; }
 
 /* ---------------------------------------------------------------- overlays */
 /* an overlay arrives instead of appearing: backdrop fades, panel rises, the

@@ -348,7 +348,7 @@ const LandingPage = () => {
                 >
                   {l.label}
                   <span
-                    className={`absolute -bottom-0.5 left-0 h-px w-full origin-left bg-brand-300 transition-transform duration-300 ${
+                    className={`absolute -bottom-0.5 left-0 h-px w-full origin-left bg-brand-300 transition-transform duration-240 ease-soft ${
                       on ? 'scale-x-100' : 'scale-x-0'
                     }`}
                   />
@@ -431,7 +431,7 @@ const LandingPage = () => {
               <div data-reveal="wait" style={{ transitionDelay: '60ms' }} className="rv rv-up mt-9 flex flex-col gap-3 sm:flex-row">
                 <Link
                   to="/register"
-                  className="group relative flex items-center justify-center gap-2 overflow-hidden rounded-xl bg-gradient-to-r from-brand-500 to-neon-violet px-7 py-4 text-base font-semibold text-white shadow-glow transition-transform duration-300 hover:scale-[1.02] active:scale-[.99]"
+                  className="group relative flex items-center justify-center gap-2 overflow-hidden rounded-xl bg-gradient-to-r from-brand-500 to-neon-violet px-7 py-4 text-base font-semibold text-white shadow-glow transition-transform duration-240 ease-soft hover:scale-[1.02] active:scale-[.99]"
                 >
                   <span aria-hidden className="pointer-events-none absolute inset-y-[-25%] left-0 w-1/2 -skew-x-12 bg-white/30 blur-md opacity-0 transition-[transform,opacity] duration-560 ease-soft group-hover:translate-x-[260%] group-hover:opacity-100" />
                   Open the video studio
@@ -582,7 +582,7 @@ const LandingPage = () => {
                 key={g.group}
                 as="div"
                 delay={idx * 40}
-                className="hairline rounded-2xl bg-ink-900/60 p-5 transition-transform duration-300 hover:-translate-y-0.5"
+                className="hairline rounded-2xl bg-ink-900/60 p-5 transition-transform duration-240 ease-soft hover:-translate-y-0.5"
               >
                 <p className="text-[13px] font-semibold text-brand-200/90">{g.group}</p>
                 <p className="mt-1.5 font-display text-base font-semibold">{g.blurb}</p>
@@ -592,7 +592,7 @@ const LandingPage = () => {
                       key={m}
                       className="group/move flex items-center gap-2 text-sm text-white/65 transition-colors hover:text-white"
                     >
-                      <Camera className="h-3.5 w-3.5 shrink-0 text-white/30 transition-transform duration-300 group-hover/move:scale-125 group-hover/move:text-brand-200" /> {m}
+                      <Camera className="h-3.5 w-3.5 shrink-0 text-white/30 transition-transform duration-140 group-hover/move:scale-125 group-hover/move:text-brand-200" /> {m}
                     </li>
                   ))}
                 </ul>
@@ -626,7 +626,7 @@ const LandingPage = () => {
                   key={s.title}
                   as="div"
                   delay={i * 40}
-                  className="group relative hairline rounded-2xl bg-ink-900/60 p-6 transition-colors duration-300 hover:border-white/20"
+                  className="group relative hairline rounded-2xl bg-ink-900/60 p-6 transition-colors duration-140 hover:border-white/20"
                 >
                   <span className="absolute right-5 top-5 font-mono text-xs text-white/25">0{i + 1}</span>
                   <div className="grid h-11 w-11 place-items-center rounded-xl bg-gradient-to-br from-brand-500/25 to-neon-violet/20 text-brand-200">
@@ -634,7 +634,7 @@ const LandingPage = () => {
                   </div>
                   <h3 className="font-display mt-5 text-base font-semibold">{s.title}</h3>
                   <p className="mt-2 text-sm leading-relaxed text-white/60">{s.body}</p>
-                  <span className="absolute inset-x-6 bottom-0 h-px origin-left scale-x-0 bg-gradient-to-r from-brand-400 to-transparent transition-transform duration-500 group-hover:scale-x-100" />
+                  <span className="absolute inset-x-6 bottom-0 h-px origin-left scale-x-0 bg-gradient-to-r from-brand-400 to-transparent transition-transform duration-380 ease-soft group-hover:scale-x-100" />
                 </Reveal>
               );
             })}
@@ -667,7 +667,7 @@ const LandingPage = () => {
                 key={e.id}
                 data-reveal="wait"
                 style={{ transitionDelay: `${i * 110}ms` }}
-                className="rv rv-left group relative overflow-hidden rounded-xl hairline bg-ink-900/70 p-6 transition-transform duration-500 hover:-translate-y-1"
+                className="rv rv-left group relative overflow-hidden rounded-xl hairline bg-ink-900/70 p-6 transition-transform duration-380 ease-soft hover:-translate-y-1"
               >
                 <div className={`pointer-events-none absolute inset-0 bg-gradient-to-br ${e.tone} opacity-60`} />
                 <div className="relative">
@@ -909,7 +909,7 @@ const LandingPage = () => {
           <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
             <Link
               to="/register"
-              className="group relative flex items-center gap-2 overflow-hidden rounded-xl bg-white px-7 py-4 text-base font-semibold text-ink-950 shadow-[0_20px_60px_-24px_rgba(53,99,255,.9)] transition-transform duration-300 hover:scale-[1.03] active:scale-[.99]"
+              className="group relative flex items-center gap-2 overflow-hidden rounded-xl bg-white px-7 py-4 text-base font-semibold text-ink-950 shadow-[0_20px_60px_-24px_rgba(53,99,255,.9)] transition-transform duration-240 ease-soft hover:scale-[1.03] active:scale-[.99]"
             >
               <span aria-hidden className="pointer-events-none absolute inset-y-[-20%] left-0 w-1/3 origin-left -skew-x-12 bg-gradient-to-r from-transparent via-brand-400/30 to-transparent opacity-0 transition-[transform,opacity] duration-560 ease-soft group-hover:translate-x-[320%] group-hover:opacity-100" />
               Create free account <ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-1" />

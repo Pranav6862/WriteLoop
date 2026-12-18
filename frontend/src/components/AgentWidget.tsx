@@ -9,6 +9,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import clsx from 'clsx';
+import { IconSwap } from './Motion';
 import {
   Check,
   Mic,
@@ -488,7 +489,7 @@ const AgentWidget = (props: AgentWidgetProps) => {
                     key={starter}
                     type="button"
                     onClick={() => void send(starter)}
-                    className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-left text-[11px] text-white/70 transition-[border-color,color] duration-140 hover:border-brand-400/50 hover:text-white"
+                    className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-left text-[11px] text-white/70 transition-[background-color,border-color,color] duration-140 active:bg-white/10 hover:border-brand-400/50 hover:text-white"
                   >
                     {starter}
                   </button>
@@ -591,6 +592,7 @@ const AgentWidget = (props: AgentWidgetProps) => {
             type="button"
             onClick={toggleMic}
             disabled={!hasSTT}
+            aria-label={hasSTT ? 'Listen with the microphone' : 'Speech recognition is unavailable in this browser'}
             title={hasSTT ? 'Listen with the microphone' : 'This browser has no speech recognition'}
             className={clsx(
               'grid h-11 w-11 shrink-0 place-items-center rounded-xl border transition-[transform,background-color,border-color,color] duration-140 ease-soft active:scale-95',
@@ -601,7 +603,11 @@ const AgentWidget = (props: AgentWidgetProps) => {
                   : 'cursor-not-allowed border-white/5 bg-white/[0.02] text-white/20',
             )}
           >
-            {micRef.current ? <Mic className="h-[18px] w-[18px]" /> : hasSTT ? <Mic className="h-[18px] w-[18px]" /> : <MicOff className="h-[18px] w-[18px]" />}
+            <IconSwap
+              active={!hasSTT}
+              off={<Mic className="h-[18px] w-[18px]" />}
+              on={<MicOff className="h-[18px] w-[18px]" />}
+            />
           </button>
           <button
             type="submit"
@@ -630,7 +636,11 @@ const AgentWidget = (props: AgentWidgetProps) => {
               muted ? 'bg-white/5 text-white/45 hover:text-white/85' : 'text-white/55 hover:bg-white/5 hover:text-white',
             )}
           >
-            {muted ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
+            <IconSwap
+              active={muted}
+              off={<Volume2 className="h-3.5 w-3.5" />}
+              on={<VolumeX className="h-3.5 w-3.5" />}
+            />
             {muted ? 'Voice off' : 'Voice on'}
           </button>
         </div>

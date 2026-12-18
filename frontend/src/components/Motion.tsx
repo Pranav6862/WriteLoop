@@ -7,7 +7,7 @@
  * scheduler, and every effect collapses to a no-op under
  * `prefers-reduced-motion`.
  */
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import clsx from 'clsx';
 
 /* ------------------------------------------------------------------ in view
@@ -384,3 +384,16 @@ export function useAutoReveal(deps: unknown[] = []) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps);
 }
+
+/**
+ * Two glyphs sharing one slot. The active one is opaque and settled, the other
+ * sits in the same grid cell at zero opacity, slightly scaled and blurred — so
+ * a control can change meaning (mic / mic-off, eye / eye-off) without the
+ * button ever resizing.
+ */
+export const IconSwap = ({ off, on, active }: { off: ReactNode; on: ReactNode; active: boolean }) => (
+  <span className="ic-swap">
+    <span className={active ? 'is-out' : 'is-in'}>{off}</span>
+    <span className={active ? 'is-in' : 'is-out'}>{on}</span>
+  </span>
+);
