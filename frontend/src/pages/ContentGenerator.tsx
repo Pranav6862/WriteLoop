@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
-import api from '../api/axios';
-import { Sparkles, Copy, Check, ChevronDown } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import api, { apiError } from '../api/axios';
+import { Sparkles, Copy, Check, ChevronDown, Clapperboard, Info } from 'lucide-react';
 
 interface Template {
   id: number;
@@ -17,6 +18,7 @@ const ContentGenerator = () => {
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState('');
   const [copied, setCopied] = useState(false);
+  const [error, setError] = useState('');
 
   useEffect(() => {
     const fetchTemplates = async () => {
@@ -53,7 +55,7 @@ const ContentGenerator = () => {
       setResult(res.data.generated_text);
     } catch (err) {
       console.error(err);
-      alert('Failed to generate content');
+      setError(apiError(err, 'The free writer is rate limited right now. Try again in a moment.'));
     } finally {
       setLoading(false);
     }
@@ -67,9 +69,19 @@ const ContentGenerator = () => {
 
   return (
     <div className="max-w-6xl mx-auto h-[calc(100vh-6rem)]">
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-gray-900">AI Content Generator</h1>
-        <p className="text-gray-500 mt-1">Select a template and generate professional content.</p>
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="font-display text-2xl font-bold text-gray-900">Writer</h1>
+          <p className="text-gray-500 mt-1">
+            Scripts, shot lists, emails and captions for your clips — plus the usual blog and marketing copy.
+          </p>
+        </div>
+        <Link
+          to="/app/studio"
+          className="flex items-center gap-2 rounded-xl bg-ink-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-black"
+        >
+          <Clapperboard className="h-4 w-4" /> Back to the video studio
+        </Link>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 h-full">
@@ -141,6 +153,13 @@ const ContentGenerator = () => {
                   className="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm resize-none"
                 />
               </div>
+            </div>
+          )}
+
+          {error && (
+            <div className="mt-4 flex gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-relaxed text-amber-800">
+              <Info className="mt-0.5 h-4 w-4 shrink-0" />
+              <span className="whitespace-pre-wrap">{error}</span>
             </div>
           )}
 

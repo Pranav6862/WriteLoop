@@ -8,6 +8,7 @@ from app.services.ai_generator import generate_content
 
 router = APIRouter()
 
+
 @router.post("/", response_model=Content)
 def create_content(
     *,
@@ -15,6 +16,11 @@ def create_content(
     content_in: ContentCreate,
     current_user: models.User = Depends(deps.get_current_active_user),
 ) -> Any:
+    """Write the words around a clip: script, email, caption, listing.
+
+    Supporting feature - it shares the history/analytics tables with the video
+    studio but never blocks or is required by a render.
+    """
     prompt = ""
     if content_in.template_id:
         template = db.query(models.Template).filter(models.Template.id == content_in.template_id).first()
@@ -28,7 +34,12 @@ def create_content(
     else:
         raise HTTPException(status_code=400, detail="Either template_id or prompt must be provided")
 
-    generated_text, tokens = generate_content(prompt)
+    try:
+        generated_text, tokens, provider = generate_content(prompt)
+    except RuntimeError as exc:
+        # The free upstream chat endpoints are rate limited by design. Tell the
+        # user that instead of storing fake copy in their history.
+        raise HTTPException(status_code=503, detail=str(exc))
 
     content = models.Content(
         user_id=current_user.id,
@@ -37,20 +48,22 @@ def create_content(
         title=content_in.title or "Generated Content",
         inputs=content_in.inputs,
         generated_text=generated_text,
-        tokens_used=tokens
+        tokens_used=tokens,
+        provider=provider,
     )
     db.add(content)
-    
+
     usage_log = models.UsageLog(
         user_id=current_user.id,
-        endpoint="/api/v1/content",
+        endpoint=f"/api/v1/content:{provider}",
         tokens=tokens
     )
     db.add(usage_log)
-    
+
     db.commit()
     db.refresh(content)
     return content
+
 
 @router.get("/", response_model=List[Content])
 def read_contents(

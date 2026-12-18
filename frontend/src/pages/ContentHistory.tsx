@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import api from '../api/axios';
 import { Search, FileText, Calendar } from 'lucide-react';
 
@@ -39,7 +40,10 @@ const ContentHistory = () => {
     <div>
       <div className="flex justify-between items-center mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Content History</h1>
+          <div>
+            <h1 className="font-display text-2xl font-bold text-gray-900">Writing History</h1>
+            <p className="text-sm text-gray-500 mt-1">Rendered clips are kept separately in <Link to="/app/videos" className="text-brand-600 hover:underline">My clips</Link>.</p>
+          </div>
           <p className="text-gray-500 mt-1">Review and reuse your previously generated content.</p>
         </div>
       </div>

@@ -8,7 +8,10 @@ def seed_db():
     models.Base.metadata.create_all(bind=engine)
     db: Session = SessionLocal()
     
-    # Create admin user
+    # Create admin user. The seeded account must be able to log in, so it is
+    # marked verified - otherwise the login route rejects it with
+    # "Please verify your email before logging in" and the app is unusable
+    # out of the box.
     user = db.query(models.User).filter(models.User.email == "admin@example.com").first()
     if not user:
         user = models.User(
@@ -16,9 +19,13 @@ def seed_db():
             hashed_password=get_password_hash("admin123"),
             full_name="Admin User",
             is_admin=True,
-            is_active=True
+            is_active=True,
+            is_verified=True,
         )
         db.add(user)
+        db.commit()
+    elif not getattr(user, "is_verified", False):
+        user.is_verified = True
         db.commit()
 
     # Create templates
@@ -112,7 +119,49 @@ def seed_db():
             "inputs": [
                 {"name": "ingredients", "label": "List of Ingredients", "type": "textarea"}
             ]
+        },
+        {
+            "name": "Video Script (30s)",
+            "description": "A 30-second script with a hook, beats and a call to action - written to be rendered in the video studio.",
+            "category": "Video Scripts",
+            "prompt_template": "Write a 30-second vertical video script about {topic} for {platform}. Structure it as: 0-3s hook, 3-20s value beats (max 3), 20-30s call to action. Give each line a spoken-word count, and end with 3 on-screen text suggestions of 6 words or fewer. Audience: {audience}.",
+            "inputs": [
+                {"name": "topic", "label": "Topic / Product", "type": "text"},
+                {"name": "platform", "label": "Platform (Reels, Shorts, TikTok)", "type": "text"},
+                {"name": "audience", "label": "Audience", "type": "text"}
+            ]
+        },
+        {
+            "name": "Shot List + Camera Directions",
+            "description": "Turn a script into a numbered shot list with camera moves that map to the studio's Director presets.",
+            "category": "Video Scripts",
+            "prompt_template": "Turn this concept into a numbered shot list for AI video generation: {concept}. For each shot give: (1) duration in seconds, (2) a camera move chosen from this list - Slow Push In, Dolly In, Crash Zoom In, Pull Out Reveal, Dolly Zoom (Vertigo), Aerial Reveal, FPV Drone Pass, Crane Up, Overhead Top-Down, 360 Orbit, Arc Left, Arc Right, Bullet Time, Snorricam, Eyes In (POV), Tracking Follow, Lead Track, Steadicam One-Take, Whip Pan, Dutch Angle Drift, Locked-Off Tripod, Handheld, Rack Focus, Slow Motion, Hyperlapse - (3) a one-sentence visual prompt under 60 words describing subject, lighting and motion, (4) the on-screen text. Total runtime target: {seconds} seconds.",
+            "inputs": [
+                {"name": "concept", "label": "Concept or script", "type": "textarea"},
+                {"name": "seconds", "label": "Target runtime (seconds)", "type": "text"}
+            ]
+        },
+        {
+            "name": "Scroll-Stopping Hooks",
+            "description": "Ten opening lines for the first 3 seconds of a clip.",
+            "category": "Video Scripts",
+            "prompt_template": "Write 10 different opening hooks (max 12 words each) for a video about {topic}. Vary the mechanism: question, bold claim, pattern break, statistic, confession, in-media-res. Then say which 3 are strongest for {platform} and why in one line each.",
+            "inputs": [
+                {"name": "topic", "label": "Video topic", "type": "text"},
+                {"name": "platform", "label": "Platform", "type": "text"}
+            ]
+        },
+        {
+            "name": "Launch Email Sequence",
+            "description": "A 3-email launch sequence announcing a product or clip.",
+            "category": "Emails",
+            "prompt_template": "Write a 3-email launch sequence for {product} to {audience}. Email 1: teaser (no reveal). Email 2: launch with the main benefit and one social proof line. Email 3: last-call. Keep each under 130 words, subject lines under 45 characters, plain professional tone, one clear CTA each.",
+            "inputs": [
+                {"name": "product", "label": "Product / Release", "type": "text"},
+                {"name": "audience", "label": "Audience", "type": "text"}
+            ]
         }
+
     ]
 
     for t_data in templates_data:

@@ -9,6 +9,8 @@ __pycache__/
 .env
 .env.local
 .env.*
+!backend/.env.example
+!frontend/.env.example
 
 # Build outputs
 dist/
@@ -20,3 +22,12 @@ build/
 .idea/
 .vscode/
 *.swp
+
+# Video studio runtime artifacts (renders, uploaded frames)
+backend/storage/
+storage/
+*.db
+*.sqlite3
+frontend/dist/
+frontend/ssrout/
+*.tsbuildinfo
