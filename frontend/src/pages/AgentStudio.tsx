@@ -487,7 +487,7 @@ const AgentStudio = () => {
             avatarGlb={form.avatar_glb.trim() || null}
             voice={{ lang: form.voice_lang, rate: Number(form.voice_rate), pitch: Number(form.voice_pitch) }}
             stub={Boolean(meta?.stub)}
-            className="h-[640px]"
+            className="h-[min(640px,88vh)]"
           />
           <div className="mt-3 space-y-2 rounded-2xl border border-gray-200 bg-white p-4 text-xs leading-relaxed text-gray-600 shadow-sm">
             <p className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.16em] text-gray-500">

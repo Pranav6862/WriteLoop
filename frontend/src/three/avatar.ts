@@ -21,6 +21,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
 export interface FaceFrame {
   jawOpen: number;      // 0..1
@@ -92,6 +93,7 @@ export class AgentAvatar {
   private faceCanvas!: HTMLCanvasElement;
   private faceCtx!: CanvasRenderingContext2D;
   private faceTexture!: THREE.CanvasTexture;
+  private arc: THREE.Mesh | null = null;
   private clock = new THREE.Clock();
   private raf = 0;
 
@@ -133,8 +135,8 @@ export class AgentAvatar {
     this.renderer.domElement.style.height = '100%';
 
     this.scene = new THREE.Scene();
-    this.camera = new THREE.PerspectiveCamera(32, width / height, 0.1, 40);
-    this.camera.position.set(0, 0.06, 3.15);
+    this.camera = new THREE.PerspectiveCamera(26, width / height, 0.1, 40);
+    this.camera.position.set(0, 0.1, 3.6);
 
     // Image-based lighting is what makes the procedural metal read as "studio".
     try {
@@ -164,10 +166,10 @@ export class AgentAvatar {
 
   private buildBody() {
     const shell = new THREE.MeshStandardMaterial({
-      color: 0x14161f,
-      metalness: 0.92,
-      roughness: 0.28,
-      envMapIntensity: 1.15,
+      color: 0x232838,
+      metalness: 0.4,
+      roughness: 0.55,
+      envMapIntensity: 0.9,
     });
 
     const shoulders = new THREE.Mesh(new THREE.CapsuleGeometry(0.95, 0.5, 12, 48), shell);
@@ -179,47 +181,49 @@ export class AgentAvatar {
     neck.position.set(0, -0.92, 0);
     this.root.add(neck);
 
-    // Halo ring behind the head - reads as "agent is live".
-    const halo = new THREE.Mesh(
-      new THREE.TorusGeometry(1.15, 0.012, 8, 96),
-      new THREE.MeshBasicMaterial({ color: new THREE.Color(this.accent), transparent: true, opacity: 0.45 }),
+    // A voice arc, not a halo: it stays hidden until the agent actually talks.
+    const arc = new THREE.Mesh(
+      new THREE.TorusGeometry(1.02, 0.016, 8, 96, Math.PI * 0.9),
+      new THREE.MeshBasicMaterial({
+        color: new THREE.Color(this.accent),
+        transparent: true,
+        opacity: 0,
+        depthWrite: false,
+      }),
     );
-    halo.position.set(0, 0.05, -0.6);
-    halo.name = 'halo';
-    this.root.add(halo);
+    arc.rotation.set(Math.PI / 2 - 0.2, 0, Math.PI * 0.55);
+    arc.position.set(0, 0.05, -0.34);
+    arc.name = 'arc';
+    this.arc = arc;
+    this.root.add(arc);
   }
 
   private buildHead() {
     this.head = new THREE.Group();
     this.root.add(this.head);
 
+    // Rounded pill of matte hardware. The old build was a polished sphere with
+    // a chrome band across the eyes: high-gloss metal read as a ball bearing and
+    // the band hid the eyes at most viewing angles.
     const skull = new THREE.Mesh(
-      new THREE.SphereGeometry(0.78, 64, 64),
-      new THREE.MeshStandardMaterial({ color: 0x1b1e2b, metalness: 0.95, roughness: 0.22, envMapIntensity: 1.4 }),
+      new RoundedBoxGeometry(1.15, 1.35, 1.0, 6, 0.42),
+      new THREE.MeshStandardMaterial({
+        color: 0x2a2f3d,
+        metalness: 0.35,
+        roughness: 0.5,
+        envMapIntensity: 1.05,
+      }),
     );
-    skull.scale.set(0.92, 1.06, 0.9);
     this.head.add(skull);
 
-    // Chrome brow band + cheek lights give the built-in host a designed face
-    // rather than a ball with two dots.
-    const band = new THREE.Mesh(
-      new THREE.TorusGeometry(0.62, 0.035, 12, 64, Math.PI * 1.15),
-      new THREE.MeshStandardMaterial({ color: 0x2b3350, metalness: 1, roughness: 0.16, envMapIntensity: 1.6 }),
+    // The faceplate sits slightly inside the front face, so the visor reads as a
+    // screen set into a shell rather than a sticker on top of one.
+    const plate = new THREE.Mesh(
+      new RoundedBoxGeometry(0.92, 1.08, 0.08, 4, 0.34),
+      new THREE.MeshStandardMaterial({ color: 0x0b0e15, metalness: 0.2, roughness: 0.32, envMapIntensity: 0.6 }),
     );
-    band.rotation.set(-Math.PI / 2 + 0.32, 0, Math.PI * 0.42);
-    band.position.set(0, 0.26, 0.16);
-    this.head.add(band);
-
-    for (const side of [-1, 1]) {
-      const strip = new THREE.Mesh(
-        new THREE.BoxGeometry(0.03, 0.3, 0.02),
-        new THREE.MeshBasicMaterial({ color: new THREE.Color(this.accent), transparent: true, opacity: 0.55 }),
-      );
-      strip.position.set(side * 0.62, -0.06, 0.28);
-      strip.rotation.z = side * 0.22;
-      strip.name = 'accent';
-      this.head.add(strip);
-    }
+    plate.position.set(0, 0.02, 0.45);
+    this.head.add(plate);
 
     // The face itself: vector-drawn onto a canvas so every viseme is exact.
     this.faceCanvas = document.createElement('canvas');
@@ -230,11 +234,18 @@ export class AgentAvatar {
     this.faceTexture.colorSpace = THREE.SRGBColorSpace;
     this.faceTexture.anisotropy = 4;
 
+    // Additive: the visor is emissive, so the drawing only ever adds light and
+    // nothing has to be painted "dark" over the plate.
     const face = new THREE.Mesh(
-      new THREE.PlaneGeometry(1.24, 1.08),
-      new THREE.MeshBasicMaterial({ map: this.faceTexture, transparent: true, depthWrite: false }),
+      new THREE.PlaneGeometry(0.86, 1.02),
+      new THREE.MeshBasicMaterial({
+        map: this.faceTexture,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      }),
     );
-    face.position.set(0, 0.01, 0.68);
+    face.position.set(0, 0.02, 0.5);
     face.name = 'face';
     this.head.add(face);
   }
@@ -246,7 +257,7 @@ export class AgentAvatar {
     this.root.traverse((obj) => {
       const mesh = obj as THREE.Mesh;
       if (!mesh.material) return;
-      if (mesh.name === 'halo' || mesh.name === 'accent') {
+      if (mesh.name === 'arc') {
         (mesh.material as THREE.MeshBasicMaterial).color.copy(color);
       }
     });
@@ -390,6 +401,16 @@ export class AgentAvatar {
     this.head.rotation.z = this.current.headRoll + sway * 0.18;
     this.camera.position.x = this.pointer.x * 0.16;
 
+    // the arc is the only standing "live" tell, and it only lights up on voice
+    if (this.arc) {
+      const material = this.arc.material as THREE.MeshBasicMaterial;
+      const wanted = clamp((energy - 0.22) * 1.5) * 0.6;
+      material.opacity = lerp(material.opacity, wanted, 1 - Math.pow(0.002, dt));
+      this.arc.rotation.z += dt * (0.2 + energy * 0.9);
+      const pulse = 1 + energy * 0.05 * Math.sin(t * 6);
+      this.arc.scale.setScalar(pulse);
+    }
+
     if (this.imported) {
       this.applyMorphs(eyeBlink);
     } else {
@@ -420,136 +441,106 @@ export class AgentAvatar {
   }
 
   /* ------------------------------------------------------- built-in face 2D */
+  /**
+   * Everything here is light on a dark screen: the visor plane is additive, so
+   * shapes only ever add glow. That rules out the old dark-filled mouth and the
+   * shadowBlur bloom (invisible under additive blending) and gives the face the
+   * flat, deliberate look of a device display.
+   */
   private drawFace(eyeBlink: number, t: number) {
     const ctx = this.faceCtx;
     const c = this.current;
     const W = this.faceCanvas.width;
     const H = this.faceCanvas.height;
+    const TAU = Math.PI * 2;
     ctx.clearRect(0, 0, W, H);
 
     const accent = this.accent;
     const cx = W / 2;
-    const eyeY = H * 0.40;
-    const eyeDX = W * 0.155;
-    const mouthY = H * 0.70;
+    const eyeY = H * 0.36;
+    const eyeDX = W * 0.13;
+    const mouthY = H * 0.72;
+    const live = 0.88 + 0.12 * Math.sin(t * 1.6);
 
     // ---- eyes -------------------------------------------------------
     for (const side of [-1, 1]) {
       const x = cx + side * eyeDX;
-      const open = clamp(1 - eyeBlink, 0.04, 1);
-      const rx = W * 0.085;
-      const ry = W * 0.085 * (0.86 * open + 0.06);
+      const open = clamp(1 - eyeBlink, 0.06, 1);
+      const rx = W * 0.062;
+      const ry = rx * (0.92 * open + 0.05);
 
-      ctx.save();
+      const halo = ctx.createRadialGradient(x, eyeY, 0, x, eyeY, rx * 2);
+      halo.addColorStop(0, `rgba(196,220,255,${0.85 * live})`);
+      halo.addColorStop(0.45, `rgba(150,190,255,${0.24 * live})`);
+      halo.addColorStop(1, 'rgba(120,160,255,0)');
+      ctx.fillStyle = halo;
       ctx.beginPath();
-      ctx.ellipse(x, eyeY, rx, ry, 0, 0, Math.PI * 2);
-      ctx.clip();
-
-      const glow = ctx.createRadialGradient(x, eyeY, 0, x, eyeY, rx * 1.6);
-      glow.addColorStop(0, 'rgba(230,242,255,0.98)');
-      glow.addColorStop(0.55, 'rgba(140,190,255,0.85)');
-      glow.addColorStop(1, 'rgba(20,26,45,0.95)');
-      ctx.fillStyle = glow;
-      ctx.fillRect(x - rx * 2, eyeY - ry * 2, rx * 4, ry * 4);
-
-      // iris follows gaze
-      const ix = x + c.gazeX * rx * 0.32;
-      const iy = eyeY + c.gazeY * ry * 0.45;
-      ctx.beginPath();
-      ctx.arc(ix, iy, rx * 0.5, 0, Math.PI * 2);
-      ctx.fillStyle = accent;
-      ctx.globalAlpha = 0.92;
-      ctx.fill();
-      ctx.globalAlpha = 1;
-
-      ctx.beginPath();
-      ctx.arc(ix, iy, rx * 0.24, 0, Math.PI * 2);
-      ctx.fillStyle = '#05060c';
+      ctx.arc(x, eyeY, rx * 2, 0, TAU);
       ctx.fill();
 
-      ctx.beginPath();
-      ctx.arc(ix - rx * 0.18, iy - rx * 0.2, rx * 0.1, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(255,255,255,0.9)';
-      ctx.fill();
-      ctx.restore();
+      const ix = x + c.gazeX * rx * 0.3;
+      const iy = eyeY + c.gazeY * ry * 0.5;
 
-      // eyelid line keeps blink readable
+      // iris ring: flattens into a slit as the eye blinks
+      ctx.strokeStyle = accent;
+      ctx.globalAlpha = 0.9;
+      ctx.lineWidth = Math.max(3, rx * 0.22);
       ctx.beginPath();
-      ctx.moveTo(x - rx, eyeY - ry * (1 - eyeBlink * 0.2));
-      ctx.lineTo(x + rx, eyeY - ry * (1 - eyeBlink * 0.2));
-      ctx.strokeStyle = 'rgba(10,12,22,0.85)';
-      ctx.lineWidth = 5 * eyeBlink + 1.5;
+      ctx.ellipse(ix, iy, rx * 0.62, Math.max(ry * 0.62, rx * 0.05), 0, 0, TAU);
       ctx.stroke();
+
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = `rgba(236,244,255,${0.55 + 0.4 * open})`;
+      ctx.beginPath();
+      ctx.arc(ix, iy, rx * 0.2, 0, TAU);
+      ctx.fill();
+
+      ctx.fillStyle = 'rgba(255,255,255,0.8)';
+      ctx.beginPath();
+      ctx.arc(ix - rx * 0.15, iy - ry * 0.18, rx * 0.07, 0, TAU);
+      ctx.fill();
     }
 
     // ---- brows ------------------------------------------------------
-    const browLift = c.browRaise * 16 + c.energy * 4;
+    const browLift = c.browRaise * 15 + c.energy * 4;
     const angle = c.browAngle;
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 6;
+    ctx.lineCap = 'round';
     for (const side of [-1, 1]) {
       const x = cx + side * eyeDX;
-      const y = eyeY - W * 0.075 - browLift;
+      const y = eyeY - W * 0.062 - browLift;
+      ctx.globalAlpha = 0.3 + c.browRaise * 0.3;
       ctx.beginPath();
-      ctx.moveTo(x - W * 0.06, y + side * angle * 10);
-      ctx.quadraticCurveTo(x, y - 10 - side * angle * 6, x + W * 0.06, y - side * angle * 10);
-      ctx.strokeStyle = 'rgba(150,175,225,0.55)';
-      ctx.lineWidth = 8;
-      ctx.lineCap = 'round';
+      ctx.moveTo(x - W * 0.05, y + side * angle * 9);
+      ctx.quadraticCurveTo(x, y - 8 - side * angle * 5, x + W * 0.05, y - side * angle * 9);
       ctx.stroke();
     }
+    ctx.globalAlpha = 1;
 
     // ---- mouth ------------------------------------------------------
-    const widthHalf = (W * 0.055) + c.mouthWidth * W * 0.075 - c.mouthPucker * W * 0.05;
-    const openness = 2 + c.jawOpen * H * 0.085;
-    const curve = c.mouthCurve * H * 0.035;
-    const pucker = c.mouthPucker;
+    const halfWidth = Math.max(W * 0.03, W * 0.05 + c.mouthWidth * W * 0.075 - c.mouthPucker * W * 0.045);
+    const lift = 2 + c.jawOpen * H * 0.075;
+    const curve = c.mouthCurve * H * 0.03;
 
-    ctx.save();
     ctx.beginPath();
-    ctx.moveTo(cx - widthHalf, mouthY - curve);
-    ctx.quadraticCurveTo(cx, mouthY - openness * 0.55 - curve, cx + widthHalf, mouthY - curve);
-    ctx.quadraticCurveTo(cx, mouthY + openness + curve, cx - widthHalf, mouthY - curve);
+    ctx.moveTo(cx - halfWidth, mouthY - curve);
+    ctx.quadraticCurveTo(cx, mouthY - lift - curve * 0.4, cx + halfWidth, mouthY - curve);
+    ctx.quadraticCurveTo(cx, mouthY + lift + curve * 0.4, cx - halfWidth, mouthY - curve);
     ctx.closePath();
 
-    const mouthFill = ctx.createLinearGradient(cx, mouthY - openness, cx, mouthY + openness);
-    mouthFill.addColorStop(0, 'rgba(8,10,18,0.95)');
-    mouthFill.addColorStop(1, pucker > 0.5 ? accent : 'rgba(30,40,70,0.95)');
+    const mouthFill = ctx.createLinearGradient(cx, mouthY - lift, cx, mouthY + lift);
+    mouthFill.addColorStop(0, 'rgba(214,232,255,0.92)');
+    mouthFill.addColorStop(1, accent);
     ctx.fillStyle = mouthFill;
-    ctx.shadowColor = accent;
-    ctx.shadowBlur = 12 + c.energy * 26;
+    ctx.globalAlpha = 0.45 + 0.5 * clamp(c.jawOpen * 1.6 + c.energy * 0.4);
     ctx.fill();
-    ctx.shadowBlur = 0;
-    ctx.strokeStyle = 'rgba(190,215,255,0.6)';
-    ctx.lineWidth = 2.5;
+
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = Math.min(7, 2 + lift * 0.4);
+    ctx.strokeStyle = accent;
+    ctx.globalAlpha = 0.35 + 0.45 * clamp(c.jawOpen * 1.8);
     ctx.stroke();
-
-    // tongue hint for L/T/D
-    if (c.jawOpen > 0.35 && c.mouthWidth > 0.55) {
-      ctx.beginPath();
-      ctx.ellipse(cx, mouthY + openness * 0.45, widthHalf * 0.42, openness * 0.28, 0, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(214,96,120,0.55)';
-      ctx.fill();
-    }
-    ctx.restore();
-
-    // ---- voice level bar under the chin -----------------------------
-    if (c.energy > 0.2) {
-      const barW = widthHalf * 2.2;
-      ctx.beginPath();
-      ctx.moveTo(cx - barW / 2, mouthY + H * 0.085);
-      ctx.lineTo(cx + barW / 2, mouthY + H * 0.085);
-      ctx.strokeStyle = `rgba(180,210,255,${0.1 + c.energy * 0.35})`;
-      ctx.lineWidth = 2;
-      ctx.stroke();
-    }
-
-    // subtle idle shimmer so a paused agent never looks frozen
-    const shimmer = 0.03 + 0.02 * Math.sin(t * 1.7);
-    ctx.beginPath();
-    ctx.arc(cx, eyeY - H * 0.02, W * 0.36, 0, Math.PI * 2);
-    ctx.strokeStyle = `rgba(120,160,255,${shimmer})`;
-    ctx.lineWidth = 1;
-    ctx.stroke();
-
-    this.faceTexture.needsUpdate = true;
+    ctx.globalAlpha = 1;
   }
 }

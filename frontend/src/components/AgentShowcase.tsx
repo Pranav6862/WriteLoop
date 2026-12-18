@@ -67,7 +67,7 @@ const AgentShowcase = () => {
   const persona = personas?.find((p) => p.id === personaId) || null;
 
   return (
-    <section id="agent" className="border-t border-white/5 bg-ink-900/40 py-20 lg:py-24">
+    <section id="agent" data-ambient className="border-t border-white/5 bg-ink-900/40 py-20 lg:py-24">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="grid items-start gap-12 lg:grid-cols-12">
           {/* -------------------------------------------------------- copy */}
@@ -97,10 +97,10 @@ const AgentShowcase = () => {
                   <Reveal
                     key={stat.k}
                     as="div"
-                    delay={i * 90}
-                    className="hairline sheen rounded-2xl bg-ink-850/70 p-4 transition-transform duration-300 hover:-translate-y-1"
+                    delay={i * 40}
+                    className="hairline sheen rounded-xl bg-ink-850/70 p-4 transition-transform duration-240 ease-soft hover:-translate-y-0.5"
                   >
-                    <Icon className="h-4 w-4 text-brand-200 float-slow" style={{ animationDelay: `${i * 400}ms` }} />
+                    <Icon className="h-4 w-4 text-brand-200" />
                     <p className="font-display mt-3 text-xl font-bold text-white">{stat.k}</p>
                     <p className="mt-0.5 text-[12px] leading-snug text-white/55">{stat.v}</p>
                   </Reveal>
@@ -118,7 +118,7 @@ const AgentShowcase = () => {
                     key={route.title}
                     as="div"
                     delay={i * 100}
-                    className="group hairline relative overflow-hidden rounded-2xl bg-ink-900/60 p-4 transition-transform duration-300 hover:-translate-y-1"
+                    className="group hairline relative overflow-hidden rounded-xl bg-ink-900/60 p-4 transition-transform duration-240 ease-soft hover:-translate-y-0.5"
                   >
                     <span
                       className={
@@ -145,7 +145,7 @@ const AgentShowcase = () => {
                 <button
                   type="button"
                   onClick={() => void wake()}
-                  className="stage grain group relative block w-full overflow-hidden rounded-2xl hairline text-left"
+                  className="stage grain group relative block w-full overflow-hidden rounded-xl hairline text-left"
                 >
                   <div className="absolute inset-x-0 top-0 h-full">
                     <div className="absolute left-1/2 top-1/2 h-[360px] w-[360px] -translate-x-1/2 -translate-y-[58%] rounded-full bg-[radial-gradient(circle,rgba(53,99,255,0.35),transparent_62%)] blur-xl transition duration-500 group-hover:scale-110" />
@@ -161,8 +161,8 @@ const AgentShowcase = () => {
                         <div className="absolute inset-x-0 top-6 mx-auto h-1.5 w-24 rounded-full bg-white/10" />
                       </div>
                     </div>
-                    <span className="absolute left-4 top-4 rounded-md bg-black/50 px-2 py-1 font-mono text-[10px] uppercase tracking-wider text-white/60">
-                      three.js · web speech
+                    <span className="absolute left-4 top-4 rounded-md bg-black/50 px-2 py-1 osd text-white/60">
+                      three.js + web speech
                     </span>
                     <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/50 to-transparent p-6">
                       <p className="flex items-center gap-2 font-display text-base font-semibold text-white">
@@ -179,7 +179,7 @@ const AgentShowcase = () => {
               ) : (
                 <Suspense
                   fallback={
-                    <div className="grid h-[620px] place-items-center rounded-2xl hairline bg-ink-900 text-white/50">
+                    <div className="grid h-[min(620px,86vh)] place-items-center rounded-xl hairline bg-ink-900 text-white/50">
                       <span className="flex items-center gap-2 font-mono text-xs uppercase tracking-[0.18em]">
                         <span className="h-1.5 w-1.5 animate-blink rounded-full bg-neon-cyan" /> loading 3D agent
                       </span>
@@ -194,7 +194,7 @@ const AgentShowcase = () => {
                     subtitle={persona?.role}
                     accent="#3563ff"
                     stub={stub}
-                    className="h-[620px]"
+                    className="h-[min(620px,86vh)]"
                   />
                 </Suspense>
               )}

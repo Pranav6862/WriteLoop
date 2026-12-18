@@ -10,6 +10,7 @@ const RegisterPage = () => {
   const [fullName, setFullName] = useState('');
   const [error, setError] = useState('');
   const [success, setSuccess] = useState(false);
+  const [needsVerification, setNeedsVerification] = useState(true);
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
 
@@ -18,7 +19,9 @@ const RegisterPage = () => {
     setError('');
     setLoading(true);
     try {
-      await api.post('/users/', { email, password, full_name: fullName });
+      const { data } = await api.post('/users/', { email, password, full_name: fullName });
+      // the API activates the account when it has no way to send mail
+      setNeedsVerification(data?.is_verified === false);
       setSuccess(true);
     } catch (err) {
       const errorResponse = err as any;
@@ -81,8 +84,14 @@ const RegisterPage = () => {
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
                     </svg>
                   </div>
-                  <h3 className="text-lg font-medium text-center text-gray-900 mb-2">Check Your Email!</h3>
-                  <p className="text-sm text-center text-gray-500 mb-6">A verification link has been sent to your email. Please verify your account before logging in.</p>
+                  <h3 className="text-lg font-medium text-center text-gray-900 mb-2">
+                    {needsVerification ? 'Check your email' : 'Account ready'}
+                  </h3>
+                  <p className="text-sm text-center text-gray-500 mb-6">
+                    {needsVerification
+                      ? 'A verification link is on its way. Verify your account before logging in.'
+                      : 'This server has no email service connected, so there is no link to click - your account works right away.'}
+                  </p>
                   <button
                     onClick={() => navigate('/login')}
                     type="button"

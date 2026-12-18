@@ -27,6 +27,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { apiError } from '../api/axios';
+import { RollText } from '../components/Motion';
 import {
   CatalogResponse,
   Engine,
@@ -116,6 +117,26 @@ const VideoStudio = () => {
   const [error, setError] = useState('');
   const [copied, setCopied] = useState(false);
   const pollRef = useRef<number | null>(null);
+
+  // Shared GPUs report progress in jumps and can dip. A bar that slides
+  // backwards looks like a bug, so the displayed value only ever grows — and it
+  // resets when a new render starts.
+  const [seenProgress, setSeenProgress] = useState(0.06);
+  const jobIdRef = useRef<number | null>(null);
+  useEffect(() => {
+    const p = job?.progress ?? 0;
+    if (!job) {
+      setSeenProgress(0.06);
+      jobIdRef.current = null;
+      return;
+    }
+    if (jobIdRef.current !== job.id) {
+      jobIdRef.current = job.id;
+      setSeenProgress(Math.max(0.06, p));
+      return;
+    }
+    setSeenProgress((prev) => (p > prev ? p : prev));
+  }, [job]);
 
   /* ------------------------------------------------------------- bootstrap */
   useEffect(() => {
@@ -636,7 +657,7 @@ const VideoStudio = () => {
 
             <div className={`relative ${RATIO_BOX[job?.aspect_ratio || aspect] || 'aspect-video'} bg-ink-950`}>
               {src && job?.status === 'succeeded' ? (
-                <video src={src} controls playsInline className="h-full w-full object-contain" />
+                <video src={src} controls autoPlay={false} playsInline className="clip-in absolute inset-0 h-full w-full object-contain" />
               ) : job?.status === 'succeeded' && job.simulated ? (
                 <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center">
                   <CheckCircle2 className="h-8 w-8 text-emerald-400" />
@@ -655,11 +676,15 @@ const VideoStudio = () => {
                     <Loader2 className="h-9 w-9 animate-spin text-brand-300" />
                   </div>
                   <div className="relative w-full max-w-xs">
-                    <p className="font-mono text-[11px] uppercase tracking-wider text-white/60">{job.phase || 'queued'}</p>
+                    {/* the label rolls once per change, so the new stage is noticed */}
+                    <p className="osd text-white/60" aria-live="polite">
+                      <RollText key={job.phase || 'queued'}>{job.phase || 'queued'}</RollText>
+                    </p>
                     <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10">
+                      {/* scaleX, not width: this polls every 2s and must not relayout */}
                       <div
-                        className="h-full rounded-full bg-gradient-to-r from-brand-400 to-neon-cyan transition-all duration-700"
-                        style={{ width: `${Math.max(6, Math.round(job.progress * 100))}%` }}
+                        className="h-full w-full origin-left rounded-full bg-gradient-to-r from-brand-400 to-neon-cyan transition-transform duration-560 ease-soft"
+                        style={{ transform: `scaleX(${Math.min(1, Math.max(0.06, seenProgress))})` }}
                       />
                     </div>
                     <p className="mt-3 text-xs text-white/45">

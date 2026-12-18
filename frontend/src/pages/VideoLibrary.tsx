@@ -289,15 +289,27 @@ const VideoLibrary = () => {
                 <X className="h-5 w-5" />
               </button>
             </div>
-            <video src={clipSrc(open)} controls autoPlay playsInline className="max-h-[65vh] w-full bg-black" />
+            {clipSrc(open) ? (
+              <video src={clipSrc(open)} controls autoPlay playsInline className="max-h-[65vh] w-full bg-black" />
+            ) : (
+              <div className="grid h-40 place-items-center bg-black px-6 text-center">
+                <p className="text-sm text-white/55">
+                  {open.simulated
+                    ? 'Simulated run: the pipeline was exercised but no GPU was used, so there is no clip.'
+                    : 'This clip is no longer stored on the server.'}
+                </p>
+              </div>
+            )}
             <div className="flex flex-wrap items-center gap-2 px-4 py-3">
-              <a
-                href={clipSrc(open)}
-                download={`writeloop-${open.id}.mp4`}
-                className="flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-gray-900"
-              >
-                <Download className="h-4 w-4" /> Download
-              </a>
+              {clipSrc(open) && (
+                <a
+                  href={clipSrc(open)}
+                  download={`writeloop-${open.id}.mp4`}
+                  className="flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-gray-900"
+                >
+                  <Download className="h-4 w-4" /> Download
+                </a>
+              )}
               <button
                 onClick={() => { reuse(open); setOpen(null); }}
                 className="flex items-center gap-1.5 rounded-lg bg-white/10 px-3 py-1.5 text-xs font-medium text-white hover:bg-white/20"

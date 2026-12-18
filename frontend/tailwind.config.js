@@ -8,12 +8,20 @@ export default {
     extend: {
       colors: {
         ink: {
-          950: '#07070B',
-          900: '#0B0B12',
-          850: '#101019',
-          800: '#161622',
-          700: '#22222F',
-          600: '#33334A',
+          /* grading-room neutrals: a monitor surround is neutral, not blue */
+          950: '#0B0C0E',
+          900: '#141519',
+          850: '#1B1D22',
+          800: '#23262C',
+          700: '#32363E',
+          600: '#454B55',
+        },
+        grade: {
+          /* accents lifted from the studio's own look presets, so colour
+             teaches what the product can actually do */
+          warm: '#E4A15B',   /* kodak 250 / golden hour */
+          cool: '#6FD3E0',   /* tungsten / high-key */
+          rose: '#E0798B',   /* neon night */
         },
         brand: {
           50: '#eef4ff',
@@ -35,12 +43,12 @@ export default {
         },
       },
       fontFamily: {
-        display: ['"Space Grotesk"', 'Inter', 'system-ui', 'sans-serif'],
+        display: ['Archivo', 'Inter', 'system-ui', 'sans-serif'],
         mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
       },
       keyframes: {
         'rise': {
-          '0%': { opacity: '0', transform: 'translateY(14px)' },
+          '0%': { opacity: '0', transform: 'translateY(10px) scale(.985)' },
           '100%': { opacity: '1', transform: 'translateY(0)' },
         },
         'scan': {
@@ -62,11 +70,29 @@ export default {
         },
       },
       animation: {
-        rise: 'rise .6s cubic-bezier(.22,1,.36,1) both',
+        rise: 'rise .24s cubic-bezier(.22,1,.36,1) both',
         scan: 'scan 3.2s linear infinite',
         kenburns: 'kenburns 12s ease-in-out infinite',
         shimmer: 'shimmer 2.4s linear infinite',
         blink: 'blink 1.4s ease-in-out infinite',
+      },
+      transitionTimingFunction: {
+        soft: 'cubic-bezier(.22,1,.36,1)',   /* = --ease-out-soft  */
+        expo: 'cubic-bezier(.16,1,.3,1)',    /* = --ease-out-expo  */
+        inout: 'cubic-bezier(.65,0,.35,1)',  /* = --ease-in-out    */
+      },
+      transitionDuration: {
+        80: '80ms',
+        140: '140ms',
+        240: '240ms',
+        380: '380ms',
+        560: '560ms',
+      },
+      fontSize: {
+        /* title-card display: wide, tight, deliberate */
+        'display-xl': ['clamp(2.75rem, 7.2vw, 5.25rem)', { lineHeight: '.95', letterSpacing: '-.03em' }],
+        'display-l': ['clamp(2rem, 4.4vw, 3.1rem)', { lineHeight: '1.02', letterSpacing: '-.025em' }],
+        'display-m': ['clamp(1.4rem, 2.6vw, 2rem)', { lineHeight: '1.1', letterSpacing: '-.02em' }],
       },
       boxShadow: {
         glow: '0 0 0 1px rgba(139,92,246,.35), 0 20px 60px -20px rgba(53,99,255,.45)',

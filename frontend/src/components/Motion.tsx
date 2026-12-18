@@ -10,6 +10,49 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import clsx from 'clsx';
 
+/* ------------------------------------------------------------------ in view
+ * Ambient motion should cost nothing while nobody is looking. One hook backs
+ * both the parallax/cycle gates and the CSS play-state pauser. */
+export function useInView<T extends HTMLElement>(margin = '0px') {
+  const ref = useRef<T | null>(null);
+  const [inView, setInView] = useState(false);
+  useEffect(() => {
+    const node = ref.current;
+    if (!node || typeof window === 'undefined' || !('IntersectionObserver' in window)) {
+      setInView(true);
+      return undefined;
+    }
+    const observer = new IntersectionObserver((entries) => setInView(entries[0]?.isIntersecting ?? false), {
+      rootMargin: margin,
+      threshold: 0.01,
+    });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [margin]);
+  return [ref, inView] as const;
+}
+
+/* ---------------------------------------------------------- ambient pause
+ * Adds `.is-paused` to any [data-ambient] section that leaves the viewport, so
+ * long-running loops (orbs, marquee, scrub) stop burning frames off-screen. */
+export function useAmbientPause() {
+  useEffect(() => {
+    if (typeof window === 'undefined' || !('IntersectionObserver' in window)) return undefined;
+    const nodes = Array.from(document.querySelectorAll<HTMLElement>('[data-ambient]'));
+    if (!nodes.length) return undefined;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          entry.target.classList.toggle('is-paused', !entry.isIntersecting);
+        }
+      },
+      { rootMargin: '120px 0px' },
+    );
+    nodes.forEach((node) => observer.observe(node));
+    return () => observer.disconnect();
+  }, []);
+}
+
 /* ------------------------------------------------------------------ reduced
  * Checked once per mount; also re-checked live because the setting can change
  * while the tab is open. */
@@ -195,12 +238,12 @@ export const Marquee = ({
  * Writes CSS vars (--px/--py) on the element; transform lives in CSS. Touch
  * devices and reduced-motion users get nothing, which is the correct answer. */
 export function useParallax<T extends HTMLElement>(strength = 12) {
-  const ref = useRef<T | null>(null);
+  const [ref, inView] = useInView<T>('80px 0px');
   const reduced = useReducedMotion();
 
   useEffect(() => {
     const node = ref.current;
-    if (!node || reduced) return undefined;
+    if (!node || reduced || !inView) return undefined;
     if (window.matchMedia?.('(pointer: coarse)')?.matches) return undefined;
 
     let frame = 0;
@@ -232,8 +275,10 @@ export function useParallax<T extends HTMLElement>(strength = 12) {
     return () => {
       window.removeEventListener('pointermove', onMove);
       if (frame) cancelAnimationFrame(frame);
+      node.style.setProperty('--px', '0');
+      node.style.setProperty('--py', '0');
     };
-  }, [reduced, strength]);
+  }, [inView, reduced, strength]);
 
   return ref;
 }
@@ -295,18 +340,28 @@ export function useActiveSection(ids: string[]) {
   return active;
 }
 
+/* ---------------------------------------------------------------- roll text
+ * For a label whose *value* changes (render stage, engine status). Remounting
+ * on the key replays a short upward roll, so the change is noticed without
+ * anyone having to diff two strings. */
+export const RollText = ({ children, className }: { children: React.ReactNode; className?: string }) => (
+  <span key={String(children)} className={clsx('roll-in inline-block', className)}>
+    {children}
+  </span>
+);
+
 /* --------------------------------------------------------- cycling readout
  * The hero monitor pretends to be rendering. It is a mock, and it says so — but
  * it should move like the real thing, which cycles through the studio's own
  * stage names. */
-export function useCycle<T>(values: T[], intervalMs = 2600): T {
+export function useCycle<T>(values: T[], intervalMs = 2600, active = true): T {
   const reduced = useReducedMotion();
   const [index, setIndex] = useState(0);
   useEffect(() => {
-    if (reduced || values.length < 2) return undefined;
+    if (reduced || !active || values.length < 2) return undefined;
     const id = window.setInterval(() => setIndex((i) => (i + 1) % values.length), intervalMs);
     return () => window.clearInterval(id);
-  }, [intervalMs, reduced, values.length]);
+  }, [active, intervalMs, reduced, values.length]);
   return values[reduced || !values.length ? 0 : index % Math.max(1, values.length)];
 }
 
