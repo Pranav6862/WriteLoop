@@ -84,6 +84,22 @@ interface MorphRef { mesh: THREE.Mesh; index: number }
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const clamp = (v: number, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v));
 
+/** Rounded-rect path without relying on ctx.roundRect (Safari < 16 lacks it). */
+function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+  const rad = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + rad, y);
+  ctx.lineTo(x + w - rad, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
+  ctx.lineTo(x + w, y + h - rad);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+  ctx.lineTo(x + rad, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
+  ctx.lineTo(x, y + rad);
+  ctx.quadraticCurveTo(x, y, x + rad, y);
+  ctx.closePath();
+}
+
 export class AgentAvatar {
   private renderer!: THREE.WebGLRenderer;
   private scene!: THREE.Scene;
@@ -206,7 +222,7 @@ export class AgentAvatar {
     // a chrome band across the eyes: high-gloss metal read as a ball bearing and
     // the band hid the eyes at most viewing angles.
     const skull = new THREE.Mesh(
-      new RoundedBoxGeometry(1.15, 1.35, 1.0, 6, 0.42),
+      new RoundedBoxGeometry(1.15, 1.35, 1.0, 6, 0.2),
       new THREE.MeshStandardMaterial({
         color: 0x2a2f3d,
         metalness: 0.35,
@@ -216,19 +232,10 @@ export class AgentAvatar {
     );
     this.head.add(skull);
 
-    // The faceplate sits slightly inside the front face, so the visor reads as a
-    // screen set into a shell rather than a sticker on top of one.
-    const plate = new THREE.Mesh(
-      new RoundedBoxGeometry(0.92, 1.08, 0.08, 4, 0.34),
-      new THREE.MeshStandardMaterial({ color: 0x0b0e15, metalness: 0.2, roughness: 0.32, envMapIntensity: 0.6 }),
-    );
-    plate.position.set(0, 0.02, 0.45);
-    this.head.add(plate);
-
     // The face itself: vector-drawn onto a canvas so every viseme is exact.
     this.faceCanvas = document.createElement('canvas');
-    this.faceCanvas.width = 640;
-    this.faceCanvas.height = 560;
+    this.faceCanvas.width = 540;
+    this.faceCanvas.height = 640;
     this.faceCtx = this.faceCanvas.getContext('2d')!;
     this.faceTexture = new THREE.CanvasTexture(this.faceCanvas);
     this.faceTexture.colorSpace = THREE.SRGBColorSpace;
@@ -242,10 +249,11 @@ export class AgentAvatar {
         map: this.faceTexture,
         transparent: true,
         depthWrite: false,
+        toneMapped: false,
         blending: THREE.AdditiveBlending,
       }),
     );
-    face.position.set(0, 0.02, 0.5);
+    face.position.set(0, 0.02, 0.512);
     face.name = 'face';
     this.head.add(face);
   }
@@ -457,6 +465,36 @@ export class AgentAvatar {
 
     const accent = this.accent;
     const cx = W / 2;
+
+    // ---- screen -----------------------------------------------------
+    // There is no separate faceplate mesh: with additive blending a dark inset
+    // cannot be painted over the shell, so the display is drawn here as a dim
+    // wash with a hairline edge. One layer, nothing to clip against.
+    const bx = W * 0.055;
+    const by = H * 0.05;
+    ctx.save();
+    roundRect(ctx, bx, by, W - bx * 2, H - by * 2, W * 0.16);
+    const screen = ctx.createLinearGradient(0, by, 0, H - by);
+    screen.addColorStop(0, 'rgba(64,92,150,0.30)');
+    screen.addColorStop(0.55, 'rgba(34,50,88,0.20)');
+    screen.addColorStop(1, 'rgba(18,28,52,0.26)');
+    ctx.fillStyle = screen;
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgba(150,185,245,0.30)';
+    ctx.stroke();
+    // top sheen inside the bezel, so the panel reads as glass
+    ctx.restore();
+    ctx.save();
+    roundRect(ctx, bx, by, W - bx * 2, H - by * 2, W * 0.16);
+    ctx.clip();
+    const sheen = ctx.createLinearGradient(0, by, 0, by + H * 0.26);
+    sheen.addColorStop(0, 'rgba(190,215,255,0.16)');
+    sheen.addColorStop(1, 'rgba(190,215,255,0)');
+    ctx.fillStyle = sheen;
+    ctx.fillRect(bx, by, W - bx * 2, H * 0.26);
+    ctx.restore();
+
     const eyeY = H * 0.36;
     const eyeDX = W * 0.13;
     const mouthY = H * 0.72;

@@ -537,9 +537,19 @@ const AgentWidget = (props: AgentWidgetProps) => {
           </div>
         )}
         {error && (
-          <p className="rounded-xl border border-red-400/30 bg-red-500/10 px-3 py-2 text-[11px] leading-relaxed text-red-200">
-            {error}
-          </p>
+          <div className="rounded-xl border border-red-400/30 bg-red-500/10 px-3 py-2 text-[12px] leading-relaxed text-red-200">
+            {/* the backend sends one plain sentence plus technical lines; the
+                sentence belongs in the panel, the rest stays available */}
+            {error.split('\n')[0]}
+            {error.includes('\n') && (
+              <details className="mt-1.5">
+                <summary className="cursor-pointer text-[11px] text-red-200/60">Provider detail</summary>
+                <p className="osd mt-1 whitespace-pre-line text-[10.5px] leading-relaxed text-red-200/60">
+                  {error.split('\n').slice(1).join('\n').trim()}
+                </p>
+              </details>
+            )}
+          </div>
         )}
         {stubNote && (
           <p className="rounded-xl border border-amber-300/25 bg-amber-400/10 px-3 py-2 text-[11px] leading-relaxed text-amber-100/90">
