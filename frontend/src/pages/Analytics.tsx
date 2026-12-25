@@ -30,7 +30,7 @@ interface AnalyticsData {
 const METRIC_TONES: Record<string, string> = {
   brand: 'bg-brand-50 text-brand-600',
   tally: 'bg-red-50 text-red-700',
-  cyan: 'bg-cyan-50 text-cyan-600',
+  cool: 'bg-teal-50 text-teal-700',
   amber: 'bg-amber-50 text-amber-600',
   gray: 'bg-gray-100 text-gray-500',
 };
@@ -107,7 +107,7 @@ const Analytics = () => {
           <Metric icon={Play} label="Screen time" value={`${data.videos_rendered_seconds.toFixed(0)}s`}
             sub="duration of finished clips" tone="tally" />
           <Metric icon={Zap} label="GPU seconds spent" value={data.videos_gpu_seconds.toFixed(0)}
-            sub={avgGpu ? `≈ ${avgGpu.toFixed(0)}s per clip` : 'from the free ZeroGPU pool'} tone="cyan" />
+            sub={avgGpu ? `≈ ${avgGpu.toFixed(0)}s per clip` : 'from the free ZeroGPU pool'} tone="cool" />
           <Metric icon={Clock} label="Time queued" value={data.videos_in_queue_seconds.toFixed(0)}
             sub="waiting behind other users, not working" tone="amber" />
         </div>

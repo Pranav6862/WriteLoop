@@ -135,7 +135,7 @@ const Dashboard = () => {
               ? `${data.videos_in_queue_seconds.toFixed(0)}s more spent waiting in queue`
               : 'no paid compute involved'
           }
-          tone="cyan"
+          tone="cool"
         />
         <Stat
           icon={PenTool}
@@ -270,7 +270,7 @@ const Dashboard = () => {
 const TONES: Record<string, string> = {
   brand: 'bg-brand-50 text-brand-600',
   tally: 'bg-red-50 text-red-700',
-  cyan: 'bg-cyan-50 text-cyan-600',
+  cool: 'bg-teal-50 text-teal-700',
   gray: 'bg-gray-100 text-gray-500',
 };
 

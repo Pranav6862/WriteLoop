@@ -71,7 +71,7 @@ const ContentHistory = () => {
             <div key={item.id} className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden hover:border-gray-300 transition-colors">
               <div className="px-6 py-4 border-b border-gray-100 flex justify-between items-center bg-gray-50/50">
                 <div className="flex items-center">
-                  <FileText className="w-4 h-4 text-blue-600 mr-2" />
+                  <FileText className="w-4 h-4 text-brand-600 mr-2" />
                   <h3 className="font-semibold text-gray-900">{item.title}</h3>
                   <span className="ml-3 inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800">
                     {item.category}
@@ -90,7 +90,7 @@ const ContentHistory = () => {
               <div className="px-6 py-3 bg-gray-50/50 border-t border-gray-100 flex justify-end">
                 <button 
                   onClick={() => navigator.clipboard.writeText(item.generated_text)}
-                  className="text-sm font-medium text-blue-600 hover:text-blue-700"
+                  className="text-sm font-medium text-brand-600 hover:text-brand-700"
                 >
                   Copy Full Text
                 </button>

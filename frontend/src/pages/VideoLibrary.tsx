@@ -21,7 +21,7 @@ import { VideoJob, clipSrc, deleteRender, elapsedSeconds, fetchRenders, fetchVid
 
 const STATUS_STYLES: Record<string, string> = {
   queued: 'bg-gray-100 text-gray-600',
-  running: 'bg-blue-50 text-blue-700',
+  running: 'bg-brand-50 text-brand-700',
   succeeded: 'bg-emerald-50 text-emerald-700',
   failed: 'bg-red-50 text-red-700',
   cancelled: 'bg-amber-50 text-amber-700',

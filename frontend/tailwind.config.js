@@ -7,6 +7,24 @@ export default {
   theme: {
     extend: {
       colors: {
+        /* The admin suite is 350-odd Tailwind gray-* classes, and default gray is
+           cool: blue-tinted text on blue-tinted borders is what makes a Tailwind
+           dashboard look stock. Same steps, same luminance, warm cast - so every
+           text-gray-500 / border-gray-200 in the app follows the brass instead of
+           fighting it. Contrast of the reading tones was kept, not guessed. */
+        gray: {
+          50: '#F8F7F5',
+          100: '#F0EFEA',
+          200: '#E3E1DA',
+          300: '#CFCBC2',
+          400: '#A29E95',
+          500: '#726E67',   /* 4.73:1 on gray-50 */
+          600: '#5C5952',   /* 7.3:1 */
+          700: '#474440',   /* 9.8:1 */
+          800: '#323130',
+          900: '#232221',   /* 14.6:1 */
+          950: '#151414',
+        },
         ink: {
           /* grading-room neutrals, warmed: a dark suite lit by a tungsten key reads
              as graphite, not as a blue dev-tool theme */
