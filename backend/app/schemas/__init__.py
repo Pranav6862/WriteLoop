@@ -204,7 +204,7 @@ class AgentPresetIn(BaseModel):
     persona: str = "support-desk"
     knowledge: Optional[str] = None
     welcome: Optional[str] = None
-    accent: str = "#3563ff"
+    accent: str = "#9E6636"
     voice_lang: str = "en-US"
     voice_rate: float = 1.0
     voice_pitch: float = 1.0

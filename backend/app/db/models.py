@@ -152,7 +152,7 @@ class AgentPreset(Base):
     persona = Column(String, nullable=False, default="support-desk")
     knowledge = Column(Text, nullable=True)
     welcome = Column(Text, nullable=True)
-    accent = Column(String, default="#3563ff")
+    accent = Column(String, default="#9E6636")
     voice_lang = Column(String, default="en-US")
     voice_rate = Column(Float, default=1.0)
     voice_pitch = Column(Float, default=1.0)
