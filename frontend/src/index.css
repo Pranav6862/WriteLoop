@@ -89,13 +89,6 @@ body {
   backdrop-filter: blur(10px);
 }
 
-.text-gradient {
-  background: linear-gradient(96deg, #8eb4ff 0%, #c4b5fd 45%, #67e8f9 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-
 /* sprocket holes, used on the shot-preview cards */
 .filmstrip {
   background-image: radial-gradient(circle at 6px 50%, rgba(255, 255, 255, 0.14) 2px, transparent 2.5px);
@@ -121,7 +114,6 @@ body {
 html { scroll-behavior: smooth; scroll-padding-top: 5.5rem; }
 
 /* the animated noise tile is oversized so its translation never shows an edge */
-.grain-live::after { inset: -5%; }
 
 input[type='range'] {
   accent-color: #3563ff;
@@ -141,16 +133,6 @@ input[type='range'] {
      the start state is scoped to html.js AND [data-reveal='wait']
    ========================================================================== */
 
-@keyframes wl-drift {
-  0%   { transform: translate3d(0, 0, 0) scale(1); }
-  50%  { transform: translate3d(3%, -4%, 0) scale(1.07); }
-  100% { transform: translate3d(0, 0, 0) scale(1); }
-}
-@keyframes wl-drift-alt {
-  0%   { transform: translate3d(0, 0, 0) scale(1.05); }
-  50%  { transform: translate3d(-4%, 3%, 0) scale(.95); }
-  100% { transform: translate3d(0, 0, 0) scale(1.05); }
-}
 @keyframes wl-sweep {
   0%   { transform: translateX(-140%) skewX(-12deg); opacity: 0; }
   16%  { opacity: .9; }
@@ -186,11 +168,7 @@ html.js [data-reveal='wait'].rv-mask  { opacity: 0; clip-path: inset(0 0 92% 0);
 html.js .rv.is-in { opacity: 1; transform: none; clip-path: inset(0 0 0 0); }
 
 /* ------------------------------------------------------------- atmosphere */
-.orb { position: absolute; border-radius: 9999px; pointer-events: none; }
-.orb-a { animation: wl-drift 26s var(--ease-in-out) infinite; }
-.orb-b { animation: wl-drift-alt 32s var(--ease-in-out) infinite; }
 /* blurred layers are expensive; promote once and keep them static-weight */
-.orb-live { filter: blur(64px); will-change: transform; }
 
 /* ambient loops pause when their section is off-screen (see useAmbientPause) */
 [data-ambient].is-paused,
@@ -417,26 +395,15 @@ html.js .rv.is-in { opacity: 1; transform: none; clip-path: inset(0 0 0 0); }
 html.js [data-reveal].is-in .rule-draw, .is-in .rule-draw, .rule-draw.is-in { transform: scaleX(1); }
 
 /* gradient headline sheen: static by default, one slow pass on load */
-.text-gradient-live {
-  background: linear-gradient(96deg, #8eb4ff 0%, #c4b5fd 34%, #6fd3e0 62%, #8eb4ff 100%);
-  background-size: 200% 100%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-html.js [data-reveal].is-in.text-gradient-live,
-html.js .is-in .text-gradient-live { animation: wl-hue 6s var(--ease-in-out) 1; }
-@keyframes wl-hue { 0% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
 
 /* --------------------------------------------------------- reduced motion */
 @media (prefers-reduced-motion: reduce) {
   html.js .rv { opacity: 1 !important; transform: none !important; clip-path: none !important; transition: none !important; }
   /* reveals must still land: the words are content, not decoration */
   .split-line .split-word > span { opacity: 1 !important; transform: none !important; transition: none !important; }
-  .orb-a, .orb-b, .caret, .mq-track, .roll-in, .bloom.is-on, .clip-in, .pulse-ring::before,
+  .caret, .mq-track, .roll-in, .bloom.is-on, .clip-in, .pulse-ring::before,
   .sheen::before, .sk::after, .dialog-backdrop, .dialog-in, .drawer-in, .clip-in,
   .animate-kenburns, .animate-scan, .animate-blink, .animate-rise, .animate-spin, .animate-pulse,
-  .text-gradient-live { animation: none !important; }
   .parallax { transform: none !important; }
   .rule-draw { transform: scaleX(1) !important; }
   /* transitions are the half people forget: state changes become instant */
