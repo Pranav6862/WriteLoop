@@ -24,7 +24,7 @@ const AgentEmbed = lazy(() => import('./pages/AgentEmbed'));
 const RouteFallback = () => (
   <div className="grid min-h-[40vh] place-items-center">
     <span className="flex items-center gap-2 font-mono text-xs uppercase tracking-[0.18em] text-white/50">
-      <span className="h-1.5 w-1.5 animate-blink rounded-full bg-neon-cyan" /> loading
+      <span className="h-1.5 w-1.5 animate-blink rounded-full bg-brand-300" /> loading
     </span>
   </div>
 );

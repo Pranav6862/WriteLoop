@@ -73,7 +73,7 @@ const Chip = ({
     onClick={onClick}
     className={`rounded-lg border px-2.5 py-1.5 text-left text-xs font-medium transition-[background-color,border-color,color] duration-140 ${
       active
-        ? 'border-brand-400 bg-brand-500/15 text-brand-800 shadow-[0_0_0_1px_rgba(89,139,255,0.35)]'
+        ? 'border-brand-400 bg-brand-500/15 text-brand-800 shadow-[0_0_0_1px_rgba(158,102,54,0.40)]'
         : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300 hover:text-gray-900'
     } ${disabled ? 'cursor-not-allowed opacity-40 hover:border-gray-200' : ''}`}
   >
@@ -672,7 +672,7 @@ const VideoStudio = () => {
                 </div>
               ) : phase === 'rendering' && job ? (
                 <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 px-6 text-center">
-                  <div className="absolute inset-0 animate-kenburns bg-[radial-gradient(circle_at_30%_30%,rgba(53,99,255,0.35),transparent_55%),radial-gradient(circle_at_70%_70%,rgba(139,92,246,0.28),transparent_55%)]" />
+                  <div className="absolute inset-0 animate-kenburns bg-[radial-gradient(circle_at_30%_30%,rgba(228,161,91,0.26),transparent_55%),radial-gradient(circle_at_72%_76%,rgba(122,116,108,0.30),transparent_55%)]" />
                   <div className="relative">
                     <Loader2 className="h-9 w-9 animate-spin text-brand-300" />
                   </div>
@@ -684,7 +684,7 @@ const VideoStudio = () => {
                     <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10">
                       {/* scaleX, not width: this polls every 2s and must not relayout */}
                       <div
-                        className="h-full w-full origin-left rounded-full bg-gradient-to-r from-brand-400 to-neon-cyan transition-transform duration-560 ease-soft"
+                        className="h-full w-full origin-left rounded-full bg-brand-400 transition-transform duration-560 ease-soft"
                         style={{ transform: `scaleX(${Math.min(1, Math.max(0.06, seenProgress))})` }}
                       />
                     </div>

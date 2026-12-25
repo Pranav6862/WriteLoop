@@ -803,7 +803,7 @@ const LandingPage = () => {
                     </td>
                     <td className={`px-5 py-4 ${row.verdict === 'them' ? 'text-white/85' : 'text-white/55'}`}>
                       <span className="flex gap-2">
-                        {row.verdict === 'them' && <span className="mt-0.5 text-neon-amber">◆</span>}
+                        {row.verdict === 'them' && <span className="mt-0.5 text-grade-warm">◆</span>}
                         <span>{row.them}</span>
                       </span>
                     </td>

@@ -140,16 +140,16 @@ const AgentShowcase = () => {
                   className="stage grain group relative block w-full overflow-hidden rounded-xl hairline text-left"
                 >
                   <div className="absolute inset-x-0 top-0 h-full">
-                    <div className="absolute left-1/2 top-1/2 h-[360px] w-[360px] -translate-x-1/2 -translate-y-[58%] rounded-full bg-[radial-gradient(circle,rgba(53,99,255,0.35),transparent_62%)] blur-xl transition-transform duration-380 ease-soft group-hover:scale-110" />
+                    <div className="absolute left-1/2 top-1/2 h-[360px] w-[360px] -translate-x-1/2 -translate-y-[58%] rounded-full bg-[radial-gradient(circle,rgba(228,161,91,0.20),transparent_62%)] blur-xl transition-transform duration-380 ease-soft group-hover:scale-110" />
                     {/* poster face: pure CSS, so the section costs nothing before a click */}
                     <div className="absolute left-1/2 top-[38%] -translate-x-1/2 -translate-y-1/2">
-                      <div className="relative h-52 w-44 rounded-[46%] bg-gradient-to-b from-ink-700 to-ink-900 shadow-[inset_0_2px_20px_rgba(140,180,255,0.25)]">
+                      <div className="relative h-52 w-44 rounded-[46%] bg-gradient-to-b from-ink-700 to-ink-900 shadow-[inset_0_2px_20px_rgba(228,161,91,0.22)]">
                         <div className="absolute inset-x-6 top-14 flex justify-between">
                           {[0, 1].map((i) => (
-                            <span key={i} className="h-6 w-6 rounded-full bg-gradient-to-b from-brand-100 to-brand-500 shadow-[0_0_18px_rgba(53,99,255,0.8)]" />
+                            <span key={i} className="h-6 w-6 rounded-full bg-gradient-to-b from-brand-100 to-brand-400 shadow-[0_0_18px_rgba(228,161,91,0.55)]" />
                           ))}
                         </div>
-                        <div className="absolute inset-x-10 bottom-12 h-7 origin-bottom scale-y-[0.28] rounded-full bg-brand-400/70 shadow-[0_0_16px_rgba(89,139,255,0.8)] transition-transform duration-380 ease-soft group-hover:scale-y-100" />
+                        <div className="absolute inset-x-10 bottom-12 h-7 origin-bottom scale-y-[0.28] rounded-full bg-brand-400/70 shadow-[0_0_16px_rgba(228,161,91,0.45)] transition-transform duration-380 ease-soft group-hover:scale-y-100" />
                         <div className="absolute inset-x-0 top-6 mx-auto h-1.5 w-24 rounded-full bg-white/10" />
                       </div>
                     </div>
@@ -173,7 +173,7 @@ const AgentShowcase = () => {
                   fallback={
                     <div className="grid h-[min(620px,86vh)] place-items-center rounded-xl hairline bg-ink-900 text-white/50">
                       <span className="flex items-center gap-2 font-mono text-xs uppercase tracking-[0.18em]">
-                        <span className="h-1.5 w-1.5 animate-blink rounded-full bg-neon-cyan" /> loading 3D agent
+                        <span className="h-1.5 w-1.5 animate-blink rounded-full bg-brand-300" /> loading 3D agent
                       </span>
                     </div>
                   }
@@ -184,7 +184,7 @@ const AgentShowcase = () => {
                     onPersonaChange={setPersonaId}
                     title={persona?.name || 'Loop'}
                     subtitle={persona?.role}
-                    accent="#3563ff"
+                    accent="#9E6636"
                     stub={stub}
                     className="h-[min(620px,86vh)]"
                   />

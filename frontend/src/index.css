@@ -50,25 +50,28 @@ body {
 }
 
 /* ---------------------------------------------------------------- focus */
+/* Dark brass on the light admin pages, warm ivory on the dark ones: a ring has to
+   beat its own background, and one colour cannot do both. */
 :focus-visible {
-  outline: 2px solid #8eb4ff;
+  outline: 2px solid #6C4427;
   outline-offset: 2px;
   border-radius: 4px;
 }
 :focus:not(:focus-visible) { outline: none; }
-/* dark ink surfaces need a brighter ring than the UA default */
 .stage :focus-visible,
 .bg-ink-900 :focus-visible,
 .bg-ink-950 :focus-visible,
-[class*='bg-ink'] :focus-visible { outline-color: #bcd2ff; }
+[class*='bg-ink'] :focus-visible { outline-color: #F4E3CC; }
 
 /* ---- cinematic surfaces (landing + studio monitor) ---- */
 .stage {
+  /* a set, not a screensaver: one warm key off the top-left, a bare white bounce
+     opposite it, and the floor warming as it falls away */
   background:
-    radial-gradient(1200px 600px at 12% -10%, rgba(53, 99, 255, 0.22), transparent 60%),
-    radial-gradient(900px 500px at 88% 0%, rgba(139, 92, 246, 0.20), transparent 55%),
-    radial-gradient(700px 700px at 50% 120%, rgba(34, 211, 238, 0.12), transparent 60%),
-    #07070b;
+    radial-gradient(1100px 560px at 14% -12%, rgba(228, 161, 91, 0.15), transparent 62%),
+    radial-gradient(900px 480px at 84% 2%, rgba(255, 246, 232, 0.045), transparent 60%),
+    radial-gradient(760px 700px at 50% 122%, rgba(120, 84, 46, 0.16), transparent 62%),
+    #0b0a09;
 }
 
 .grain::after {
@@ -116,11 +119,11 @@ html { scroll-behavior: smooth; scroll-padding-top: 5.5rem; }
 /* the animated noise tile is oversized so its translation never shows an edge */
 
 input[type='range'] {
-  accent-color: #3563ff;
+  accent-color: #A96E3C;
 }
 
 ::selection {
-  background: rgba(139, 92, 246, 0.35);
+  background: rgba(228, 161, 91, 0.32);
 }
 
 /* ==========================================================================
@@ -197,7 +200,7 @@ html.js .rv.is-in { opacity: 1; transform: none; clip-path: inset(0 0 0 0); }
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  border: 1px solid rgba(139, 92, 246, .5);
+  border: 1px solid rgba(228, 87, 76, .55);
   animation: wl-ring 2.8s var(--ease-out-expo) infinite;
 }
 
@@ -213,7 +216,7 @@ html.js .rv.is-in { opacity: 1; transform: none; clip-path: inset(0 0 0 0); }
 .mq:hover .mq-track, .mq:focus-within .mq-track { animation-play-state: paused; }
 .mq-set { display: flex; align-items: center; gap: 1.75rem; padding-right: 1.75rem; }
 .mq-item { display: flex; align-items: center; gap: .55rem; white-space: nowrap; font-size: .8rem; color: rgba(255,255,255,.62); }
-.mq-dot { width: 4px; height: 4px; border-radius: 9999px; background: rgba(142,180,255,.55); flex: none; }
+.mq-dot { width: 4px; height: 4px; border-radius: 9999px; background: rgba(228,161,91,.55); flex: none; }
 
 /* ------------------------------------------------------------ contact sheet */
 /* sprocket holes top and bottom, like a strip of 35mm — the strip scrolls
@@ -293,7 +296,7 @@ html.js .rv.is-in { opacity: 1; transform: none; clip-path: inset(0 0 0 0); }
   transition: transform var(--dur-reveal) var(--ease-out-soft), opacity var(--dur-base) linear;
 }
 .split-line[data-on='1'] .split-word > span { transform: none; opacity: 1; }
-.split-line .split-word.is-lit > span { color: #dbe6ff; }
+.split-line .split-word.is-lit > span { color: #F4E3CC; }
 /* a link that underlines itself in, rather than an arrow bolted to the label */
 .link-line { position: relative; }
 .link-line::after {
@@ -326,10 +329,10 @@ html.js .rv.is-in { opacity: 1; transform: none; clip-path: inset(0 0 0 0); }
   transform-origin: bottom center;
 }
 .ruler:focus-visible {
-  outline: 2px solid #8eb4ff;
+  outline: 2px solid #F4E3CC;
   outline-offset: 2px;
 }
-.ruler:focus-visible .ruler-head { background: #bcd2ff; }
+.ruler:focus-visible .ruler-head { background: #F4E3CC; }
 .ruler-head {
   position: absolute;
   top: 0;

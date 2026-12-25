@@ -55,7 +55,7 @@ const AgentEmbed = () => {
     return (
       <div className="stage grain grid min-h-screen place-items-center text-white/60">
         <span className="flex items-center gap-2 font-mono text-xs uppercase tracking-[0.18em]">
-          <span className="h-1.5 w-1.5 animate-blink rounded-full bg-neon-cyan" /> loading agent
+          <span className="h-1.5 w-1.5 animate-blink rounded-full bg-brand-300" /> loading agent
         </span>
       </div>
     );

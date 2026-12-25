@@ -8,13 +8,14 @@ export default {
     extend: {
       colors: {
         ink: {
-          /* grading-room neutrals: a monitor surround is neutral, not blue */
-          950: '#0B0C0E',
-          900: '#141519',
-          850: '#1B1D22',
-          800: '#23262C',
-          700: '#32363E',
-          600: '#454B55',
+          /* grading-room neutrals, warmed: a dark suite lit by a tungsten key reads
+             as graphite, not as a blue dev-tool theme */
+          950: '#0D0C0A',
+          900: '#171614',
+          850: '#1D1C19',
+          800: '#252320',
+          700: '#33312D',
+          600: '#48453F',
         },
         grade: {
           /* accents lifted from the studio's own look presets, so colour
@@ -23,23 +24,26 @@ export default {
           cool: '#6FD3E0',   /* tungsten / high-key */
           rose: '#E0798B',   /* neon night */
         },
+        /* Tungsten brass, lifted from the studio's own key-light colour. A saturated
+           electric blue on near-black is the single most recognisable sign of a
+           generated page - and so is its violet cousin, which is why the `neon`
+           group is gone rather than re-hued: its four members were exactly the
+           palette every AI landing page reaches for. States that need a signal now
+           use the two things a set actually has: warm light, and the red tally lamp. */
         brand: {
-          50: '#eef4ff',
-          100: '#d9e6ff',
-          200: '#bcd2ff',
-          300: '#8eb4ff',
-          400: '#598bff',
-          500: '#3563ff',
-          600: '#1f40f5',
-          700: '#1a31e1',
-          800: '#1c2cb6',
-          900: '#1c2c8f',
+          50: '#FBF4EA',
+          100: '#F4E3CC',
+          200: '#E7C79F',
+          300: '#D8A86F',
+          400: '#C4874A',
+          500: '#9E6636',
+          600: '#7F4F2B',
+          700: '#6C4427',
+          800: '#52341F',
+          900: '#3B2616',
         },
-        neon: {
-          violet: '#8b5cf6',
-          cyan: '#22d3ee',
-          lime: '#a3e635',
-          amber: '#fbbf24',
+        signal: {
+          tally: '#E4574C',   /* recording, hot mic, anything that must not be missed */
         },
       },
       fontFamily: {
@@ -98,7 +102,6 @@ export default {
         'display-m': ['clamp(1.4rem, 2.6vw, 2rem)', { lineHeight: '1.1', letterSpacing: '-.02em' }],
       },
       boxShadow: {
-        glow: '0 0 0 1px rgba(139,92,246,.35), 0 20px 60px -20px rgba(53,99,255,.45)',
         monitor: 'inset 0 1px 0 rgba(255,255,255,.06), 0 40px 80px -40px rgba(0,0,0,.8)',
       },
     },

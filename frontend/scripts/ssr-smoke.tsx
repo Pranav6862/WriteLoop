@@ -53,8 +53,17 @@ function check(label: string, html: string): string[] {
   // emoji used as iconography: the loudest sign of a generated page
   const emoji = count(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu);
   if (emoji) problems.push(`${label}: ${emoji} emoji glyph(s) in the markup`);
-  // violet-to-cyan gradient chrome was the site's default look; it must stay out
-  if (/neon-violet/.test(html)) problems.push(`${label}: neon-violet gradient chrome is back`);
+  // The blue/violet/cyan palette was the whole problem. Check the class attributes and
+  // the inline styles rather than the prose - "Neon Night" is a grade the product ships.
+  const attrs = (html.match(/(?:class|style)="[^"]*"/g) || []).join(' ');
+  const banned: [RegExp, string][] = [
+    [/\b(?:bg|text|border|from|via|to)-neon-/, 'the neon accent group is back'],
+    [/-violet-/, 'violet chrome'],
+    [/-cyan-/, 'cyan chrome'],
+    [/#(?:3563ff|598bff|8eb4ff|bcd2ff|d9e6ff|8b5cf6|22d3ee|a3e635)/i, 'a blue or violet literal'],
+    [/rgba\((?:53|89|139|140|142|34), ?\d/, 'a blue rgba literal'],
+  ];
+  for (const [re, why] of banned) if (re.test(attrs)) problems.push(`${label}: ${why}`);
 
   // every slider on the page must be operable without a pointer
   const sliders = html.match(/<div[^>]*role="slider"[^>]*>/g) || [];

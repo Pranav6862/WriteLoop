@@ -75,7 +75,7 @@ const AgentWidget = (props: AgentWidgetProps) => {
     onPersonaChange,
     title,
     subtitle,
-    accent = '#3563ff',
+    accent = '#9E6636',
     avatarGlb,
     voice,
     compact = false,
@@ -416,7 +416,7 @@ const AgentWidget = (props: AgentWidgetProps) => {
 
   const busy = phase === 'thinking';
   const dotColor =
-    phase === 'speaking' ? 'bg-neon-cyan' : phase === 'thinking' ? 'bg-neon-amber' : phase === 'listening' ? 'bg-neon-lime' : phase === 'unavailable' ? 'bg-red-400' : 'bg-white/35';
+    phase === 'speaking' ? 'bg-brand-300' : phase === 'thinking' ? 'bg-brand-500' : phase === 'listening' ? 'bg-signal-tally' : 'bg-white/35';
 
   const containerStyle = height ? { height } : undefined;
 
@@ -465,7 +465,7 @@ const AgentWidget = (props: AgentWidgetProps) => {
           key={speakSeq}
           aria-hidden
           className={clsx('bloom', phase === 'speaking' && 'is-on')}
-          style={{ background: 'radial-gradient(circle at 50% 42%, rgba(142,180,255,.30), transparent 62%)' }}
+          style={{ background: 'radial-gradient(circle at 50% 42%, rgba(228,161,91,.20), transparent 62%)' }}
         />
         {noWebGL && (
           <div className="absolute inset-0 grid place-items-center bg-ink-900/90 px-6 text-center">
@@ -567,7 +567,7 @@ const AgentWidget = (props: AgentWidgetProps) => {
         )}
         {interim && (
           <div className="flex justify-end">
-            <p className="max-w-[86%] rounded-2xl rounded-br-md border border-dashed border-neon-lime/40 bg-neon-lime/10 px-3.5 py-2 text-[13px] italic text-neon-lime/90">
+            <p className="max-w-[86%] rounded-2xl rounded-br-md border border-dashed border-brand-400/40 bg-brand-400/10 px-3.5 py-2 text-[13px] italic text-brand-100/90">
               {interim}
             </p>
           </div>
@@ -643,7 +643,7 @@ const AgentWidget = (props: AgentWidgetProps) => {
             className={clsx(
               'grid h-11 w-11 shrink-0 place-items-center rounded-xl border transition-[transform,background-color,border-color,color] duration-140 ease-soft active:scale-95',
               micRef.current
-                ? 'border-neon-lime/60 bg-neon-lime/20 text-neon-lime'
+                ? 'border-signal-tally/60 bg-signal-tally/20 text-signal-tally'
                 : hasSTT
                   ? 'border-white/10 bg-white/5 text-white/70 hover:border-white/25 hover:text-white'
                   : 'cursor-not-allowed border-white/5 bg-white/[0.02] text-white/20',

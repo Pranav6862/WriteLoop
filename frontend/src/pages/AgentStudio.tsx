@@ -37,7 +37,10 @@ import {
   siteOrigin,
 } from '../lib/agent';
 
-const ACCENTS = ['#3563ff', '#8b5cf6', '#22d3ee', '#a3e635', '#fbbf24', '#f472b6'];
+/* Grade stock, not the default UI rainbow: the accent tints the agent's emissive
+   and its bubbles, and blue-on-black is the combination every generated 3D avatar
+   ships with. These are the colours the studio's own looks are named after. */
+const ACCENTS = ['#9E6636', '#E4A15B', '#C1554A', '#6E8F7B', '#3E7E8C', '#8C8578'];
 const LANGS = ['en-US', 'en-GB', 'en-IN', 'hi-IN', 'es-ES', 'fr-FR', 'de-DE', 'pt-BR', 'ja-JP', 'ar-SA'];
 
 const Card = ({ children, className }: { children: React.ReactNode; className?: string }) => (
@@ -96,7 +99,7 @@ const AgentStudio = () => {
     voice_rate: 1,
     voice_pitch: 1,
   });
-  const [accent, setAccent] = useState('#3563ff');
+  const [accent, setAccent] = useState('#9E6636');
   const [editingId, setEditingId] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
   const [status, setStatus] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
@@ -135,7 +138,7 @@ const AgentStudio = () => {
   const startNew = () => {
     setEditingId(null);
     setForm({ name: 'Support bot', knowledge: '', welcome: '', avatar_glb: '', voice_lang: persona?.voice.lang || 'en-US', voice_rate: 1, voice_pitch: 1 });
-    setAccent('#3563ff');
+    setAccent('#9E6636');
     setStatus(null);
   };
 
@@ -243,7 +246,7 @@ const AgentStudio = () => {
                   className={clsx(
                     'rounded-xl border p-3 text-left transition',
                     option.id === personaId
-                      ? 'border-brand-500 bg-brand-50/70 shadow-[0_0_0_3px_rgba(53,99,255,0.10)]'
+                      ? 'border-brand-500 bg-brand-50/70 shadow-[0_0_0_3px_rgba(169,110,60,0.14)]'
                       : 'border-gray-200 hover:border-gray-300 hover:bg-gray-50',
                   )}
                 >

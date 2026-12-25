@@ -120,7 +120,7 @@ export class AgentAvatar {
   private blinkUntil = 0;
   private nextBlink = 1.5;
   private pointer = { x: 0, y: 0 };
-  private accent = '#3563ff';
+  private accent = '#9E6636';
   private disposed = false;
 
   private imported: THREE.Group | null = null;
@@ -129,7 +129,7 @@ export class AgentAvatar {
 
   constructor(private host: HTMLElement) {}
 
-  static create(host: HTMLElement, accent = '#3563ff'): AgentAvatar {
+  static create(host: HTMLElement, accent = '#9E6636'): AgentAvatar {
     const avatar = new AgentAvatar(host);
     avatar.init(accent);
     return avatar;
@@ -167,9 +167,9 @@ export class AgentAvatar {
 
     const key = new THREE.DirectionalLight(0xbfd4ff, 2.4);
     key.position.set(-2.2, 2.6, 2.4);
-    const rim = new THREE.DirectionalLight(0x8b5cf6, 2.8);
+    const rim = new THREE.DirectionalLight(0xe4a15b, 2.4);
     rim.position.set(2.6, 1.2, -2.4);
-    const fill = new THREE.DirectionalLight(0x22d3ee, 1.1);
+    const fill = new THREE.DirectionalLight(0xb9b2a8, 1.15);
     fill.position.set(1.6, -1.4, 2.2);
     this.scene.add(key, rim, fill, new THREE.AmbientLight(0x1a1f33, 1.1));
 

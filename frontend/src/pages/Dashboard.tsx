@@ -124,7 +124,7 @@ const Dashboard = () => {
           label="Screen time made"
           value={`${data.videos_rendered_seconds.toFixed(0)}s`}
           sub="length of your finished clips"
-          tone="violet"
+          tone="tally"
         />
         <Stat
           icon={Zap}
@@ -269,7 +269,7 @@ const Dashboard = () => {
 
 const TONES: Record<string, string> = {
   brand: 'bg-brand-50 text-brand-600',
-  violet: 'bg-violet-50 text-violet-600',
+  tally: 'bg-red-50 text-red-700',
   cyan: 'bg-cyan-50 text-cyan-600',
   gray: 'bg-gray-100 text-gray-500',
 };
