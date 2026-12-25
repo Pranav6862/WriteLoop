@@ -37,7 +37,7 @@ const RegisterPage = () => {
     <div className="min-h-screen bg-gray-50 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
       <div className="sm:mx-auto sm:w-full sm:max-w-md">
         <div className="flex items-center justify-center gap-2">
-          <span className="grid h-11 w-11 place-items-center rounded-xl bg-gradient-to-br from-brand-500 to-neon-violet text-white shadow-glow">
+          <span className="grid h-10 w-10 place-items-center rounded-[6px] bg-white text-ink-950">
             <Clapperboard className="h-6 w-6" />
           </span>
           <span className="font-display text-2xl font-bold tracking-tight text-gray-900">WriteLoop</span>

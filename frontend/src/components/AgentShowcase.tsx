@@ -10,7 +10,7 @@
  */
 import { lazy, Suspense, useState } from 'react';
 import { Reveal } from './Motion';
-import { Code2, MousePointerClick, Sparkles, Volume2, Zap } from 'lucide-react';
+import { MousePointerClick, Sparkles } from 'lucide-react';
 import { AgentPersona, fetchPersonas } from '../lib/agent';
 
 const AgentWidget = lazy(() => import('../components/AgentWidget'));
@@ -86,39 +86,31 @@ const AgentShowcase = () => {
               your bill does not move.
             </p>
 
-            <div className="mt-8 grid gap-3 sm:grid-cols-3">
+            {/* one ruled strip, three readings — the same form the monitor uses, so the
+                page has a vocabulary instead of a new card style per section */}
+            <dl className="mt-8 grid grid-cols-1 divide-y divide-white/5 border-y border-white/5 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
               {[
-                { icon: Code2, k: '~2 min', v: 'paste one iframe, no SDK' },
-                { icon: Volume2, k: '0 ₹', v: 'voice + 3D run on-device' },
-                { icon: Zap, k: '12 / min', v: 'per-visitor reply budget' },
-              ].map((stat, i) => {
-                const Icon = stat.icon;
-                return (
-                  <Reveal
-                    key={stat.k}
-                    as="div"
-                    delay={i * 40}
-                    className="hairline sheen rounded-xl bg-ink-850/70 p-4 transition-transform duration-240 ease-soft hover:-translate-y-0.5"
-                  >
-                    <Icon className="h-4 w-4 text-brand-200" />
-                    <p className="font-display mt-3 text-xl font-bold text-white">{stat.k}</p>
-                    <p className="mt-0.5 text-[12px] leading-snug text-white/55">{stat.v}</p>
-                  </Reveal>
-                );
-              })}
-            </div>
+                ['to embed', '~2 min', 'paste one iframe, no SDK'],
+                ['voice and body', '0 rupees', 'both run on the visitor device'],
+                ['reply budget', '12 / min', 'per visitor, per server'],
+              ].map(([k, v, note]) => (
+                <div key={k} className="py-3 sm:px-4 sm:first:pl-0">
+                  <dt className="osd text-white/40">{k}</dt>
+                  <dd className="font-display text-xl font-bold leading-tight text-white">{v}</dd>
+                  <dd className="mt-0.5 text-[12px] leading-snug text-white/55">{note}</dd>
+                </div>
+              ))}
+            </dl>
 
             <div className="mt-10">
-              <h3 className="font-display text-sm font-semibold uppercase tracking-[0.14em] text-white/45">
-                The three ways to do this
-              </h3>
+              <h3 className="osd text-white/40">The three ways to do this</h3>
               <div className="mt-4 grid gap-3 sm:grid-cols-3">
                 {ROUTES.map((route, i) => (
                   <Reveal
                     key={route.title}
                     as="div"
                     delay={i * 100}
-                    className="group hairline relative overflow-hidden rounded-xl bg-ink-900/60 p-4 transition-transform duration-240 ease-soft hover:-translate-y-0.5"
+                    className="group hairline relative overflow-hidden rounded-xl bg-ink-900/60 p-4 transition-colors duration-240 ease-soft hover:border-white/20"
                   >
                     <span
                       className={
@@ -131,7 +123,7 @@ const AgentShowcase = () => {
                     </span>
                     <p className="font-display mt-2.5 text-[13px] font-semibold leading-snug text-white">{route.title}</p>
                     <p className="mt-1.5 text-[12px] leading-relaxed text-white/55">{route.body}</p>
-                    <span className="absolute inset-x-4 bottom-0 h-px origin-left scale-x-0 bg-gradient-to-r from-brand-400 to-transparent transition-transform duration-380 ease-soft group-hover:scale-x-100" />
+                    <span className="absolute inset-x-4 bottom-0 h-px origin-left scale-x-0 bg-brand-400/70 transition-transform duration-380 ease-soft group-hover:scale-x-100" />
                   </Reveal>
                 ))}
               </div>

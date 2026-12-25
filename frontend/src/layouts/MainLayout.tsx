@@ -100,7 +100,7 @@ const MainLayout = () => {
     <>
       <div className="flex h-16 items-center gap-2.5 border-b border-white/5 px-5">
         <Link to="/app" className="flex flex-1 items-center gap-2.5">
-          <span className="grid h-8 w-8 place-items-center rounded-lg bg-gradient-to-br from-brand-500 to-neon-violet text-white shadow-glow">
+          <span className="grid h-8 w-8 place-items-center rounded-[5px] bg-white text-ink-950">
             <Clapperboard className="h-[18px] w-[18px]" />
           </span>
           <div className="leading-tight">
@@ -217,7 +217,7 @@ const MainLayout = () => {
           <Menu className="h-5 w-5" />
         </button>
         <Link to="/app" className="flex min-w-0 items-center gap-2">
-          <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-brand-500 to-neon-violet">
+          <span className="grid h-7 w-7 shrink-0 place-items-center rounded-[5px] bg-white text-ink-950">
             <Clapperboard className="h-4 w-4 text-white" />
           </span>
           <span className="truncate font-display text-[15px] font-bold">WriteLoop</span>
