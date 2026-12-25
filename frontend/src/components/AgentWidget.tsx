@@ -430,7 +430,7 @@ const AgentWidget = (props: AgentWidgetProps) => {
     >
       {/* ------------------------------------------------------------ header */}
       <div className="flex shrink-0 items-center gap-2.5 border-b border-white/5 px-4 py-3">
-        <span className="relative grid h-8 w-8 place-items-center rounded-lg bg-gradient-to-br from-brand-500 to-neon-violet">
+        <span className="relative grid h-8 w-8 place-items-center rounded-[5px] bg-white text-ink-950">
           <Sparkles className="h-4 w-4" />
         </span>
         <div className="min-w-0 flex-1 leading-tight">

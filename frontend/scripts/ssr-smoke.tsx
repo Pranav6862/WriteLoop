@@ -1,4 +1,10 @@
-/* Temporary build check: can every route at least render on a server? */
+/*
+ * Server render check, plus the guards that are cheap to assert in markup and
+ * expensive to notice by eye: the headline has to be real words (an inline-block
+ * word split with no spaces between the boxes renders as one unbreakable run),
+ * the scrubbers have to stay operable by keyboard, and the generated-page tells —
+ * emoji as iconography, violet gradient chrome — must not come back.
+ */
 import { renderToString } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import LandingPage from '../src/pages/LandingPage';
@@ -29,6 +35,37 @@ const PAGES: [string, React.ComponentType, string][] = [
   ['/widget/agent', AgentEmbed, '/widget/agent?p=test'],
 ];
 
+/* Every route: markup invariants that would otherwise need a browser to spot. */
+function check(label: string, html: string): string[] {
+  const problems: string[] = [];
+  const count = (re: RegExp) => (html.match(re) || []).length;
+
+  const h1 = html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/);
+  if (h1) {
+    const words = count(/class="split-word/g) + count(/class=\"split-word/g);
+    const text = h1[1].replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+    // an inline-block word split with nothing between the boxes is one long word
+    if (words && !/\s/.test(text)) problems.push(`${label}: h1 words are not separated`);
+    if (text.includes('Cinematic AI video') && !text.includes('Cinematic AI video without the credit meter.')) {
+      problems.push(`${label}: h1 lost its words -> "${text}"`);
+    }
+  }
+  // emoji used as iconography: the loudest sign of a generated page
+  const emoji = count(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu);
+  if (emoji) problems.push(`${label}: ${emoji} emoji glyph(s) in the markup`);
+  // violet-to-cyan gradient chrome was the site's default look; it must stay out
+  if (/neon-violet/.test(html)) problems.push(`${label}: neon-violet gradient chrome is back`);
+
+  // every slider on the page must be operable without a pointer
+  const sliders = html.match(/<div[^>]*role="slider"[^>]*>/g) || [];
+  for (const tag of sliders) {
+    if (!/aria-label=/.test(tag)) problems.push(`${label}: a role="slider" has no accessible name`);
+    if (!/tabindex="0"/.test(tag)) problems.push(`${label}: a role="slider" is not focusable`);
+    if (!/aria-valuemax=/.test(tag)) problems.push(`${label}: a role="slider" has no range`);
+  }
+  return problems;
+}
+
 export function run(): string[] {
   const failures: string[] = [];
   for (const [label, Comp, url] of PAGES) {
@@ -38,7 +75,13 @@ export function run(): string[] {
           <Comp />
         </MemoryRouter>,
       );
-      if (!html.length) failures.push(`${label}: empty output`);
+      if (!html.length) {
+        failures.push(`${label}: empty output`);
+        continue;
+      }
+      const problems = check(label, html);
+      failures.push(...problems);
+      if (problems.length) problems.forEach((f) => console.log(`  FAIL ${f}`));
       else console.log(`  ok   ${label.padEnd(16)} ${html.length} chars`);
     } catch (err) {
       failures.push(`${label}: ${(err as Error).message}`);

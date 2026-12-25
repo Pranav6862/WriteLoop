@@ -1,32 +1,17 @@
 import { Link } from 'react-router-dom';
 import {
-  Aperture,
-  ArrowRight,
   Camera,
   Check,
   ChevronDown,
   Clapperboard,
-  Clock,
-  Cpu,
-  Download,
-  Film,
   ExternalLink,
-  HardDrive,
-  Image as ImageIcon,
-  Layers,
   Menu,
-  Music4,
-  Sparkles,
-  Video,
-  Volume2,
-  Wand2,
   X,
-  Zap,
 } from 'lucide-react';
 import { useState } from 'react';
 import AgentShowcase from '../components/AgentShowcase';
+import { FilmRuler } from '../components/FilmRuler';
 import {
-  Counter,
   Marquee,
   Reveal,
   useInView,
@@ -34,7 +19,8 @@ import {
   useAmbientPause,
   useAutoReveal,
   useCycle,
-  useParallax,
+  useTilt,
+  SplitLines,
   useScrollState,
 } from '../components/Motion';
 
@@ -52,7 +38,6 @@ const ENGINES = [
     name: 'LTX-2 (fast)',
     maker: 'Lightricks',
     space: 'Lightricks/ltx-2-distilled',
-    emoji: '🎥💨',
     tagline: 'Text or image → video with native audio',
     specs: [
       ['Clip length', '1–10 s per render'],
@@ -62,14 +47,12 @@ const ENGINES = [
       ['Weights', 'LTX-2 19B, distilled LoRA, fp8'],
     ],
     best: 'Social spots that need sound, text-to-video from nothing, product reveals.',
-    tone: 'from-violet-500/25 via-indigo-500/10 to-transparent',
   },
   {
     id: 'wan-2.2',
     name: 'Wan 2.2 14B (fast)',
     maker: 'Alibaba Wan-AI',
     space: 'zerogpu-aoti/wan2-2-fp8da-aoti-faster',
-    emoji: '🎞️',
     tagline: 'Animate a still you already have',
     specs: [
       ['Clip length', 'up to 5 s per render'],
@@ -79,7 +62,6 @@ const ENGINES = [
       ['Weights', 'Wan2.2-I2V-A14B, fp8 + AoT, Lightning LoRA 4–12 steps'],
     ],
     best: 'Photoreal motion from a hero photo, identity-locked shots, cinematic b-roll.',
-    tone: 'from-cyan-400/25 via-sky-500/10 to-transparent',
   },
 ];
 
@@ -122,22 +104,18 @@ const COMPARISON: { label: string; us: string; them: string; verdict?: 'us' | 't
 
 const STEPS = [
   {
-    icon: Wand2,
     title: 'Describe the shot, not the parameters',
     body: 'One line about what happens. WriteLoop\'s Director layer turns it into the long, motion-first prompt these models were actually trained on — subject, camera path, lens, grade, physics, sound.',
   },
   {
-    icon: Clapperboard,
     title: 'Pick a camera move and a look',
     body: 'Crash zoom or 360 orbit. Kodak 250 or neon night. Vertical for Reels, 2.39:1 for the trailer. The studio clamps your duration to what each engine can render inside the free quota.',
   },
   {
-    icon: Cpu,
     title: 'It renders on a free GPU, not a paid API',
     body: 'The job is submitted over the public Gradio API of a Hugging Face ZeroGPU Space running open weights. You watch queue → GPU → download, and get honest errors when the pool is saturated.',
   },
   {
-    icon: Download,
     title: 'Take the MP4 and go',
     body: 'The finished clip is copied off the Space into your library so it is still there tomorrow. Download, post it, or re-render the same brief with a different move.',
   },
@@ -188,10 +166,10 @@ type ShotKind = 'zoom' | 'orbit' | 'dolly' | 'drone';
  * place on the page where motion is not tied to a scroll position.
  */
 const ShotCard = ({
-  move, look, ratio, glyph, kind, seconds = 6,
-}: { move: string; look: string; ratio: string; glyph: string; kind: ShotKind; seconds?: number }) => {
-  const [at, setAt] = useState(40);
-  const t = at / 100;
+  move, look, ratio, kind, seconds = 6,
+}: { move: string; look: string; ratio: string; kind: ShotKind; seconds?: number }) => {
+  const [at, setAt] = useState(seconds * 0.4);
+  const t = seconds ? at / seconds : 0;
   const centre = (t - 0.5) * 2; // -1 .. 1
 
   const guideStyle: React.CSSProperties =
@@ -211,9 +189,11 @@ const ShotCard = ({
           className="grade-wash absolute inset-0"
           style={{
             background:
-              'radial-gradient(circle at ' + (26 + centre * 22) + '% 22%, rgba(139,92,246,.55), transparent 55%),' +
-              'radial-gradient(circle at ' + (74 - centre * 18) + '% 72%, rgba(111,211,224,.45), transparent 55%),' +
-              'linear-gradient(140deg,#0d0e12,#1b1d22)',
+              // one warm key and one cool fill, the way the studio describes its own
+              // grade presets — violet/lime washes are wallpaper, not lighting
+              'radial-gradient(circle at ' + (26 + centre * 22) + '% 20%, rgba(228,161,91,.30), transparent 58%),' +
+              'radial-gradient(circle at ' + (76 - centre * 18) + '% 76%, rgba(111,211,224,.14), transparent 60%),' +
+              'linear-gradient(150deg,#0c0d10,#191b20)',
           }}
         />
         <div className="absolute inset-0 grain" />
@@ -230,7 +210,6 @@ const ShotCard = ({
         </div>
 
         <span className="absolute right-2.5 top-2.5 rounded bg-black/60 px-1.5 py-0.5 osd text-white/75">{ratio}</span>
-        <span aria-hidden className="absolute left-2.5 top-2.5 text-base opacity-85">{glyph}</span>
 
         <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent p-3">
           <p className="text-[12px] font-medium text-white">{move}</p>
@@ -239,19 +218,8 @@ const ShotCard = ({
       </div>
 
       {/* the control */}
-      <div className="flex items-center gap-2.5 border-t border-white/5 bg-ink-900/80 px-3 py-2.5">
-        <input
-          type="range"
-          min={0}
-          max={100}
-          value={at}
-          onChange={(event) => setAt(Number(event.target.value))}
-          aria-label={`${move} preview position`}
-          className="scrub-range min-w-0 flex-1"
-        />
-        <span className="osd w-[62px] shrink-0 text-right text-white/60">
-          {(t * seconds).toFixed(1)}s / {seconds}s
-        </span>
+      <div className="border-t border-white/5 bg-ink-900/80 px-3 py-2.5">
+        <FilmRuler seconds={seconds} value={at} onChange={setAt} label={`${move} preview position`} />
       </div>
     </article>
   );
@@ -305,7 +273,9 @@ const LandingPage = () => {
   const [menuOpen, setMenuOpen] = useState(false);
   const { progress, scrolled } = useScrollState();
   const active = useActiveSection(SECTION_IDS);
-  const monitorRef = useParallax<HTMLDivElement>(10);
+  // one pointer effect on the monitor, not two competing ones
+  const tilt = useTilt<HTMLDivElement>({ max: 7 });
+  const [heroT, setHeroT] = useState(3.4);
   const [heroRef, heroInView] = useInView<HTMLDivElement>('0px');
   useAmbientPause();
   // the monitor mock cycles through the studio's real stage names
@@ -323,18 +293,17 @@ const LandingPage = () => {
       >
         {/* scroll progress hairline */}
         <div
-          className="absolute bottom-0 left-0 h-px w-full origin-left bg-gradient-to-r from-brand-400 via-neon-violet to-neon-cyan"
+          className="absolute bottom-0 left-0 h-px w-full origin-left bg-brand-400/60"
           style={{ transform: `scaleX(${progress})`, transition: 'transform .12s linear' }}
         />
         <div className={`mx-auto flex h-full max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8`}>
           <div className="flex min-w-0 items-center gap-2.5">
-            <span className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-brand-500 to-neon-violet shadow-glow">
-              <Clapperboard className="h-5 w-5 text-white" />
+            {/* a flat ident: a gradient tile with an icon centred in it is the
+                default face of every generated site, and it says nothing about film */}
+            <span className="grid h-8 w-8 place-items-center rounded-[5px] bg-white text-ink-950">
+              <Clapperboard className="h-[18px] w-[18px]" />
             </span>
-            <span className="font-display text-lg font-bold tracking-tight">WriteLoop</span>
-            <span className="ml-1 hidden rounded-md bg-white/5 px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wider text-white/55 sm:inline">
-              video studio
-            </span>
+            <span className="font-display text-[17px] font-bold tracking-tight">WriteLoop</span>
           </div>
           <nav className="hidden items-center gap-7 text-sm text-white/65 md:flex" aria-label="Sections">
             {NAV_LINKS.map((l) => {
@@ -362,7 +331,7 @@ const LandingPage = () => {
               to="/register"
               className="flex items-center gap-1.5 rounded-xl bg-white px-4 py-2 text-sm font-semibold text-ink-950 transition-colors duration-140 hover:bg-brand-100"
             >
-              Start free <ArrowRight className="h-4 w-4" />
+              Start free
             </Link>
           </div>
 
@@ -405,21 +374,20 @@ const LandingPage = () => {
 
       {/* --------------------------------------------------------------- hero */}
       <header id="studio" data-ambient className="stage grain relative overflow-hidden">
-        {/* two light sources, like a key and a backlight — nothing else loops here */}
-        <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
-          <span className="orb orb-live orb-a left-[-12%] top-[-22%] h-[460px] w-[460px] bg-brand-600/22" />
-          <span className="orb orb-live orb-b right-[-10%] bottom-[-16%] h-[400px] w-[400px] bg-grade-warm/12" />
-        </div>
+        {/* the room, not a lava lamp: one warm key falling off into black, and the
+            grain over it. Blurred colour blobs are what every generated page reaches
+            for; a lit set is what this product is about. */}
+        <div aria-hidden className="vignette" />
         <div className="mx-auto max-w-7xl px-4 pb-20 pt-16 sm:px-6 lg:px-8 lg:pb-28 lg:pt-24">
           <div ref={heroRef} className="relative grid items-center gap-14 lg:grid-cols-12">
             <div className="lg:col-span-7">
-              <Eyebrow>
-                <Zap className="h-3.5 w-3.5" /> Free AI video studio, open models, no card
-              </Eyebrow>
-              <h1 data-reveal="wait" className="font-display rv rv-mask mt-5 text-display-xl [text-wrap:balance]">
-                Cinematic AI video
-                <span className="font-extrabold"> without the credit meter.</span>
-              </h1>
+              <p className="osd text-white/45">Free AI video studio — open models, no card</p>
+              <SplitLines
+                as="h1"
+                text="Cinematic AI video without the credit meter."
+                emphasizeFrom={3}
+                className="font-display mt-4 text-display-xl [text-wrap:balance]"
+              />
               <p data-reveal="wait" style={{ transitionDelay: '60ms' }} className="rv rv-up mt-6 max-w-xl text-[17px] leading-relaxed text-white/70">
                 WriteLoop directs open video models — <span className="text-white">Wan 2.2</span> and{' '}
                 <span className="text-white">LTX-2</span> — running on Hugging Face&apos;s free ZeroGPUs.
@@ -431,11 +399,10 @@ const LandingPage = () => {
               <div data-reveal="wait" style={{ transitionDelay: '60ms' }} className="rv rv-up mt-9 flex flex-col gap-3 sm:flex-row">
                 <Link
                   to="/register"
-                  className="group relative flex items-center justify-center gap-2 overflow-hidden rounded-xl bg-gradient-to-r from-brand-500 to-neon-violet px-7 py-4 text-base font-semibold text-white shadow-glow transition-transform duration-240 ease-soft hover:scale-[1.02] active:scale-[.99]"
+                  className="group relative flex items-center justify-center gap-2 overflow-hidden rounded-xl bg-brand-500 px-7 py-4 text-base font-semibold text-white transition-[background-color,transform] duration-240 ease-soft hover:bg-brand-400 active:scale-[.99]"
                 >
                   <span aria-hidden className="pointer-events-none absolute inset-y-[-25%] left-0 w-1/2 -skew-x-12 bg-white/30 blur-md opacity-0 transition-[transform,opacity] duration-560 ease-soft group-hover:translate-x-[260%] group-hover:opacity-100" />
                   Open the video studio
-                  <ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-1" />
                 </Link>
                 <a
                   href="#free"
@@ -459,80 +426,94 @@ const LandingPage = () => {
 
             {/* monitor mock */}
             <div className="lg:col-span-5">
-              <div ref={monitorRef} className="parallax relative rounded-2xl hairline bg-ink-900/90 p-3 shadow-monitor">
-                <div className="flex items-center justify-between px-2 pb-3">
-                  <div className="flex items-center gap-1.5">
-                    <span className="h-2.5 w-2.5 rounded-full bg-red-400/70" />
-                    <span className="h-2.5 w-2.5 rounded-full bg-amber-300/70" />
-                    <span className="h-2.5 w-2.5 rounded-full bg-emerald-400/70" />
+              {/* the monitor gives under the pointer — a screen you can touch is a
+                  claim about the product, not a decoration */}
+              <div ref={tilt.frame} {...tilt.handlers} className="tilt-frame relative">
+                <div ref={tilt.card} className="tilt-card relative rounded-2xl hairline bg-ink-900/90 p-3 shadow-monitor">
+                  <div className="slate px-1 pb-3">
+                    <span className="osd text-white/45">render monitor</span>
+                    <span className="osd text-white/65">A-CAM / LTX-2 / 24 fps</span>
                   </div>
-                  <p className="font-mono text-[10px] uppercase tracking-widest text-white/40">writeloop · render monitor</p>
-                </div>
-                <div className="relative aspect-video overflow-hidden rounded-2xl bg-ink-950">
-                  <div className="absolute inset-0 animate-kenburns bg-[radial-gradient(circle_at_25%_25%,rgba(53,99,255,0.6),transparent_50%),radial-gradient(circle_at_80%_65%,rgba(163,230,53,0.28),transparent_55%),linear-gradient(160deg,#0b0b12,#22222f)]" />
-                  <div className="absolute inset-0 grain" />
-                  <div className="pointer-events-none absolute inset-0">
-                    <div className="absolute left-1/2 top-0 h-full w-px bg-white/10" />
-                    <div className="absolute left-0 top-1/2 h-px w-full bg-white/10" />
-                    <div className="absolute inset-[8%] rounded-lg border border-dashed border-white/15" />
-                    <div className="absolute inset-x-0 top-0 h-1/3 bg-gradient-to-b from-white/10 to-transparent animate-scan" />
-                  </div>
-                  <div className="absolute left-4 top-4 flex items-center gap-2 rounded-full bg-black/60 px-3 py-1.5 backdrop-blur">
-                    <Aperture className="h-3.5 w-3.5 animate-spin text-grade-cool [animation-duration:14s]" />
-                    <span className="font-mono text-[11px] text-white/80">{shot}</span>
-                  </div>
-                  <span aria-hidden className="absolute right-4 top-4 flex items-center gap-1.5 rounded-full bg-black/55 px-2.5 py-1 font-mono text-[9px] uppercase tracking-wider text-white/60">
-                    <span className="relative grid h-1.5 w-1.5 place-items-center">
-                      <span className="absolute inset-0 rounded-full bg-red-400/70 pulse-ring" />
-                      <span className="h-1.5 w-1.5 rounded-full bg-red-400" />
-                    </span>
-                    live
-                  </span>
-                  <div className="absolute bottom-4 left-4 right-4">
-                    <div className="mb-2 flex items-center justify-between font-mono text-[10px] uppercase tracking-wider text-white/55">
-                      <span>ltx-2 · 24fps · 768×448</span>
-                      <span className="flex items-center gap-1"><Volume2 className="h-3 w-3" /> audio on</span>
-                    </div>
-                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
-                      <div className="scrub h-full w-full rounded-full bg-gradient-to-r from-brand-400 to-neon-cyan animate-shimmer bg-[length:200%_100%]" />
-                    </div>
-                  </div>
-                </div>
-                <dl className="grid grid-cols-4 gap-2 px-1 pt-3">
-                  {[
-                    { to: 25, label: 'camera moves' },
-                    { to: 2, label: 'open engines' },
-                    { to: 10, suffix: 's', label: 'longest take' },
-                    { to: 0, prefix: '$', label: 'to render' },
-                  ].map((stat) => (
-                    <div key={stat.label} className="rounded-lg bg-white/[0.04] px-2.5 py-2">
-                      <dd className="osd text-white/45">{stat.label}</dd>
-                      <dt className="font-display text-lg font-bold leading-tight text-white">
-                        <Counter to={stat.to} prefix={stat.prefix} suffix={stat.suffix} duration={700} />
-                      </dt>
-                    </div>
-                  ))}
-                </dl>
-                <div className="grid grid-cols-3 gap-2 px-1 pt-3">
-                  {STAGES.map(([phase, t], i) => {
-                    const on = i <= stageIndex;
-                    return (
-                      <div
-                        key={phase}
-                        className={`rounded-lg px-3 py-2 transition-[background-color,box-shadow] duration-380 ease-soft ${
-                          on ? 'bg-white/[0.09] ring-1 ring-inset ring-white/10' : 'bg-white/[0.03]'
-                        }`}
+
+                  {/* the gate: a title card, not a fake frame of footage. Nothing
+                      here pretends to be a render this server never made. */}
+                  <div className="relative aspect-video overflow-hidden rounded-xl bg-[#0f1013]">
+                    <div aria-hidden className="absolute inset-x-0 top-0 h-[7.5%] bg-black" />
+                    <div aria-hidden className="absolute inset-x-0 bottom-0 h-[7.5%] bg-black" />
+                    <div className="absolute inset-0 grid place-items-center px-8">
+                      <p
+                        className="font-display text-center text-[clamp(14px,2vw,24px)] font-bold uppercase leading-tight tracking-[0.12em] text-white/90"
+                        /* the scrubber drives a real push-in: 0 -> 10s is an 8%
+                           scale, which is exactly how the studio applies a slow
+                           zoom, so the control is telling the truth */
+                        style={{ transform: `scale(${(1 + (heroT / 10) * 0.08).toFixed(4)})` }}
                       >
-                        <p className={`text-[10px] uppercase tracking-wider transition-colors ${on ? 'text-white/60' : 'text-white/30'}`}>
-                          {phase}
-                        </p>
-                        <p className="font-mono text-xs text-white/85">
-                          {t}
-                          {i === stageIndex && <span className="caret ml-0.5 inline-block h-3 w-[2px] translate-y-0.5 bg-brand-300" />}
-                        </p>
+                        {shot}
+                      </p>
+                    </div>
+                    <div className="absolute inset-0 grain" />
+                    <div aria-hidden className="pointer-events-none absolute inset-0">
+                      <div className="absolute left-1/2 top-0 h-full w-px bg-white/10" />
+                      <div className="absolute left-0 top-1/2 h-px w-full bg-white/10" />
+                      <div className="absolute inset-[9%] rounded-[2px] border border-dashed border-white/15" />
+                      <div className="animate-scan absolute inset-x-0 top-0 h-1/3 bg-white/[.05]" />
+                    </div>
+                    <span className="osd absolute left-3 top-[calc(7.5%+10px)] text-white/50">
+                      {`TC ${Math.floor(heroT / 60)}:${String(Math.floor(heroT % 60)).padStart(2, '0')}.${String(Math.floor((heroT % 1) * 10))}`}
+                    </span>
+                  </div>
+
+                  {/* the timeline belongs under the gate, where an editor has it */}
+                  <div className="px-1 pt-3">
+                    <FilmRuler
+                      seconds={10}
+                      value={heroT}
+                      onChange={setHeroT}
+                      label="Monitor playhead — drag or use arrow keys"
+                    />
+                  </div>
+
+                  <dl className="mt-3 grid grid-cols-4 divide-x divide-white/5 border-y border-white/5 py-2">
+                    {[
+                      ['camera moves', '25'],
+                      ['open engines', '2'],
+                      ['longest take', '10s'],
+                      ['cost to render', '$0'],
+                    ].map(([label, value]) => (
+                      <div key={label} className="px-3 first:pl-1 last:pr-0">
+                        <dt className="osd text-white/40">{label}</dt>
+                        <dd className="font-display text-base font-bold tabular-nums text-white">{value}</dd>
                       </div>
-                    );
-                  })}
+                    ))}
+                  </dl>
+
+                  {/* a pipeline ledger: the line fills as the stage passes */}
+                  <ol className="mt-3 flex items-start">
+                    {STAGES.map(([phase, t], i) => {
+                      const on = i <= stageIndex;
+                      return (
+                        <li key={phase} className="relative flex-1 border-t border-white/10 pr-3 pt-2.5">
+                          <span
+                            aria-hidden
+                            className={`absolute -top-px left-0 h-px w-full origin-left bg-brand-300 transition-transform duration-560 ease-soft ${
+                              on ? 'scale-x-100' : 'scale-x-0'
+                            }`}
+                          />
+                          <p className={`osd transition-colors duration-380 ${on ? 'text-white/55' : 'text-white/30'}`}>
+                            {phase}
+                          </p>
+                          <p className="mt-0.5 font-mono text-xs text-white/85">
+                            {t}
+                            {i === stageIndex && (
+                              <span className="caret ml-0.5 inline-block h-3 w-[2px] translate-y-0.5 bg-brand-300" />
+                            )}
+                          </p>
+                        </li>
+                      );
+                    })}
+                  </ol>
+
+                  <span ref={tilt.sheen} aria-hidden className="tilt-sheen rounded-2xl" />
                 </div>
               </div>
               <p className="mt-3 text-center text-xs text-white/40">
@@ -554,11 +535,11 @@ const LandingPage = () => {
                 language the model understands — you never have to learn the vocabulary first.
               </p>
             </div>
-            <Link to="/register" className="flex items-center gap-1.5 text-sm font-semibold text-brand-200 hover:text-white">
-              Try them all <ArrowRight className="h-4 w-4" />
+            <Link to="/register" className="link-line text-sm font-semibold text-brand-200 hover:text-white">
+              Try them all
             </Link>
           </div>
-          <Reveal variant="mask" className="mb-6 h-px w-full bg-gradient-to-r from-brand-400/60 via-neon-violet/40 to-transparent rule-draw" />
+          <Reveal variant="mask" className="rule-draw mb-6 h-px w-full bg-white/15" />
           {/* a contact sheet, because this is a film tool: drag any scrubber */}
           <div
             data-ambient
@@ -566,10 +547,10 @@ const LandingPage = () => {
             aria-label="Camera move previews — drag the scrubber under any shot"
             className="contact-sheet flex snap-x snap-mandatory gap-4 overflow-x-auto px-1 pb-4 scrollbar-dark"
           >
-            <ShotCard move="Crash Zoom In" look="Neon Night" ratio="9:16" glyph="⚡" kind="zoom" seconds={4} />
-            <ShotCard move="FPV Drone Pass" look="Golden Hour" ratio="16:9" glyph="🚁" kind="drone" seconds={8} />
-            <ShotCard move="360 Orbit" look="High-Key Commercial" ratio="1:1" glyph="🥿" kind="orbit" seconds={6} />
-            <ShotCard move="Dolly Zoom (Vertigo)" look="Hard-Light Noir" ratio="2.39:1" glyph="🌀" kind="dolly" seconds={5} />
+            <ShotCard move="Crash Zoom In" look="Neon Night" ratio="9:16" kind="zoom" seconds={4} />
+            <ShotCard move="FPV Drone Pass" look="Golden Hour" ratio="16:9" kind="drone" seconds={8} />
+            <ShotCard move="360 Orbit" look="High-Key Commercial" ratio="1:1" kind="orbit" seconds={6} />
+            <ShotCard move="Dolly Zoom (Vertigo)" look="Hard-Light Noir" ratio="2.39:1" kind="dolly" seconds={5} />
           </div>
           <p className="-mt-1 text-[13px] text-white/45">
             Every card is a real preset. The dashed box is the frame you would render; the scrubber moves it the way
@@ -611,7 +592,7 @@ const LandingPage = () => {
       <section className="py-20 lg:py-28">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="max-w-3xl">
-            <Eyebrow><Layers className="h-3.5 w-3.5" /> The pipeline</Eyebrow>
+            <Eyebrow>The pipeline</Eyebrow>
             <h2 data-reveal="wait" className="rv rv-mask font-display mt-4 text-display-l">Four steps, zero setup</h2>
             <p className="mt-3 text-white/60">
               No ComfyUI graph, no API key shopping, no local VRAM requirements. The heavy lifting is
@@ -619,25 +600,23 @@ const LandingPage = () => {
             </p>
           </div>
           <div className="mt-12 grid gap-6 md:grid-cols-2 lg:grid-cols-4">
-            {STEPS.map((s, i) => {
-              const Icon = s.icon;
-              return (
-                <Reveal
-                  key={s.title}
-                  as="div"
-                  delay={i * 40}
-                  className="group relative hairline rounded-2xl bg-ink-900/60 p-6 transition-colors duration-140 hover:border-white/20"
-                >
-                  <span className="absolute right-5 top-5 font-mono text-xs text-white/25">0{i + 1}</span>
-                  <div className="grid h-11 w-11 place-items-center rounded-xl bg-gradient-to-br from-brand-500/25 to-neon-violet/20 text-brand-200">
-                    <Icon className="h-5 w-5" />
-                  </div>
-                  <h3 className="font-display mt-5 text-base font-semibold">{s.title}</h3>
-                  <p className="mt-2 text-sm leading-relaxed text-white/60">{s.body}</p>
-                  <span className="absolute inset-x-6 bottom-0 h-px origin-left scale-x-0 bg-gradient-to-r from-brand-400 to-transparent transition-transform duration-380 ease-soft group-hover:scale-x-100" />
-                </Reveal>
-              );
-            })}
+            {/* rows, not cards: four identical rounded boxes with an icon tile is the
+                single most generated layout on the internet. A call sheet is this
+                product's own form — number, headline, note, on a rule. */}
+            <ol className="border-t border-white/5">
+            {STEPS.map((s, i) => (
+              <Reveal
+                key={s.title}
+                as="li"
+                delay={i * 40}
+                className="grid items-baseline gap-x-6 gap-y-1 border-b border-white/5 py-5 md:grid-cols-[56px_230px_1fr]"
+              >
+                <span className="osd text-white/30">0{i + 1}</span>
+                <h3 className="font-display text-[15px] font-semibold text-white">{s.title}</h3>
+                <p className="text-sm leading-relaxed text-white/60">{s.body}</p>
+              </Reveal>
+            ))}
+            </ol>
           </div>
         </div>
       </section>
@@ -647,7 +626,7 @@ const LandingPage = () => {
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div className="max-w-2xl">
-              <Eyebrow><Cpu className="h-3.5 w-3.5" /> Engines</Eyebrow>
+              <Eyebrow>Engines</Eyebrow>
               <h2 data-reveal="wait" className="rv rv-mask font-display mt-4 text-display-l">Open weights, not a borrowed API</h2>
               <p className="mt-3 text-white/60">
                 Two engines today, both runnable by you tomorrow. Specs below are read from the Spaces&apos; own
@@ -661,23 +640,28 @@ const LandingPage = () => {
             </p>
           </div>
 
-          <div className="mt-10 grid gap-6 lg:grid-cols-2">
+          {/* two engines, deliberately not two identical columns: LTX-2 is where most
+              people start, so it gets the wider slot */}
+          <div className="mt-10 grid gap-6 lg:grid-cols-5">
             {ENGINES.map((e, i) => (
               <div
                 key={e.id}
                 data-reveal="wait"
                 style={{ transitionDelay: `${i * 110}ms` }}
-                className="rv rv-left group relative overflow-hidden rounded-xl hairline bg-ink-900/70 p-6 transition-transform duration-380 ease-soft hover:-translate-y-1"
+                className={`rv rv-left group relative overflow-hidden rounded-xl hairline bg-ink-900/70 p-6 transition-colors duration-380 ease-soft hover:border-white/20 ${
+                  i === 0 ? 'lg:col-span-3' : 'lg:col-span-2'
+                }`}
               >
-                <div className={`pointer-events-none absolute inset-0 bg-gradient-to-br ${e.tone} opacity-60`} />
                 <div className="relative">
                   <div className="flex items-start justify-between gap-4">
                     <div>
-                      <p className="text-2xl">{e.emoji}</p>
+                      <p className="osd text-white/35">{e.id}</p>
                       <h3 className="font-display mt-2 text-xl font-bold">{e.name}</h3>
                       <p className="text-sm text-white/55">{e.maker}. {e.tagline}</p>
                     </div>
-                    <span className="rounded-full bg-black/40 px-2.5 py-1 font-mono text-[10px] text-white/55">ZeroGPU</span>
+                    <span className="osd shrink-0 rounded-[4px] border border-white/10 px-2 py-1 text-white/50">
+                      ZeroGPU
+                    </span>
                   </div>
                   <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-3 text-sm">
                     {e.specs.map(([k, v]) => (
@@ -687,8 +671,9 @@ const LandingPage = () => {
                       </div>
                     ))}
                   </dl>
-                  <p className="mt-5 rounded-xl bg-black/30 px-4 py-3 text-sm text-white/70">
-                    <span className="text-white/45">Best for: </span>{e.best}
+                  <p className="mt-5 border-l border-white/15 pl-3 text-sm text-white/70">
+                    <span className="osd block text-white/40">best for</span>
+                    {e.best}
                   </p>
                   <a
                     href={`https://huggingface.co/spaces/${e.space}`}
@@ -710,7 +695,7 @@ const LandingPage = () => {
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="grid gap-12 lg:grid-cols-12">
             <div className="lg:col-span-5">
-              <Eyebrow><HardDrive className="h-3.5 w-3.5" /> The honest part</Eyebrow>
+              <Eyebrow>The honest part</Eyebrow>
               <h2 data-reveal="wait" className="rv rv-mask font-display mt-4 text-display-l">
                 Free GPU time is the ceiling. Here are the numbers.
               </h2>
@@ -763,22 +748,18 @@ const LandingPage = () => {
                   </tbody>
                 </table>
               </div>
-              <div className="mt-4 grid gap-4 sm:grid-cols-3">
+              <dl className="mt-6 border-t border-white/5">
                 {[
-                  { icon: Clock, k: 'Queue first', v: 'Shared Spaces put you behind other people. We show queue vs GPU time separately.' },
-                  { icon: Film, k: 'Kept on our disk', v: 'Finished MP4s are copied off the Space into your library. Self-host, or wire the storage dir to a volume or bucket, so they outlive a restart.' },
-                  { icon: ImageIcon, k: 'Frames in', v: 'Image-to-video accepts a still up to 8 MB as the first frame.' },
-                ].map((c) => {
-                  const Icon = c.icon;
-                  return (
-                    <div key={c.k} className="hairline rounded-2xl bg-ink-900/60 p-4">
-                      <Icon className="h-4 w-4 text-brand-200" />
-                      <p className="mt-2.5 text-sm font-semibold">{c.k}</p>
-                      <p className="mt-1 text-xs leading-relaxed text-white/55">{c.v}</p>
-                    </div>
-                  );
-                })}
-              </div>
+                  ['Queue first', 'Shared Spaces put you behind other people. We show queue vs GPU time separately.'],
+                  ['Kept on our disk', 'Finished MP4s are copied off the Space into your library. Self-host, or wire the storage dir to a volume or bucket, so they outlive a restart.'],
+                  ['Frames in', 'Image-to-video accepts a still up to 8 MB as the first frame.'],
+                ].map(([k, v]) => (
+                  <div key={k} className="grid gap-1 border-b border-white/5 py-3.5 sm:grid-cols-[168px_1fr] sm:gap-6">
+                    <dt className="osd text-white/45">{k}</dt>
+                    <dd className="text-sm leading-relaxed text-white/60">{v}</dd>
+                  </div>
+                ))}
+              </dl>
             </div>
           </div>
         </div>
@@ -788,7 +769,7 @@ const LandingPage = () => {
       <section id="compare" className="border-y border-white/5 bg-ink-900/40 py-20 lg:py-24">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="max-w-3xl">
-            <Eyebrow><Video className="h-3.5 w-3.5" /> Head to head</Eyebrow>
+            <Eyebrow>Head to head</Eyebrow>
             <h2 data-reveal="wait" className="rv rv-mask font-display mt-4 text-display-l">WriteLoop vs Higgsfield</h2>
             <p className="mt-3 text-white/60">
               Higgsfield is a good product — it is also a metered one. Below is what each side genuinely does today,
@@ -845,7 +826,7 @@ const LandingPage = () => {
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="grid items-center gap-10 rounded-2xl hairline bg-gradient-to-br from-ink-900 to-ink-850 p-8 lg:grid-cols-12 lg:p-12">
             <div className="lg:col-span-7">
-              <Eyebrow><Sparkles className="h-3.5 w-3.5" /> Also in the box</Eyebrow>
+              <Eyebrow>Also in the box</Eyebrow>
               <h2 data-reveal="wait" className="rv rv-mask font-display mt-5 text-2xl font-bold sm:text-3xl">
                 A writer for the words around the clip
               </h2>
@@ -857,14 +838,16 @@ const LandingPage = () => {
               </p>
             </div>
             <div className="lg:col-span-5">
-              <ul className="grid grid-cols-2 gap-2.5 text-sm">
+              {/* an index, not a feature list: checkmark chips are the loudest
+                  generated-page tell there is, and twelve of them is wallpaper */}
+              <ul className="columns-2 gap-x-8 text-sm">
                 {[
                   'Video script (30s)', 'Shot list + camera', 'Scroll-stopping hooks', 'Launch email sequence',
                   'Professional email', 'Blog outline', 'Twitter thread', 'Instagram caption',
                   'Product description', 'Marketing copy', 'LinkedIn outreach', 'YouTube idea',
                 ].map((t) => (
-                  <li key={t} className="flex items-center gap-2 rounded-xl bg-white/[0.04] px-3 py-2 text-white/70">
-                    <Check className="h-3.5 w-3.5 shrink-0 text-brand-200" /> {t}
+                  <li key={t} className="break-inside-avoid border-b border-white/5 py-2 text-white/70">
+                    {t}
                   </li>
                 ))}
               </ul>
@@ -894,10 +877,7 @@ const LandingPage = () => {
       {/* --------------------------------------------------------------- cta */}
       <section data-ambient className="relative overflow-hidden py-20">
         <div className="stage grain absolute inset-0" />
-        <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
-          <span className="orb orb-b left-[8%] top-[-10%] h-[320px] w-[320px] bg-brand-600/20" />
-          <span className="orb orb-c right-[10%] bottom-[-16%] h-[300px] w-[300px] bg-neon-violet/18" />
-        </div>
+        <div aria-hidden className="vignette" />
         <div className="relative mx-auto max-w-4xl px-4 text-center sm:px-6">
           <h2 className="font-display text-3xl font-bold sm:text-5xl">
             Render your first shot tonight.
@@ -909,10 +889,10 @@ const LandingPage = () => {
           <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
             <Link
               to="/register"
-              className="group relative flex items-center gap-2 overflow-hidden rounded-xl bg-white px-7 py-4 text-base font-semibold text-ink-950 shadow-[0_20px_60px_-24px_rgba(53,99,255,.9)] transition-transform duration-240 ease-soft hover:scale-[1.03] active:scale-[.99]"
+              className="group relative flex items-center gap-2 overflow-hidden rounded-xl bg-white px-7 py-4 text-base font-semibold text-ink-950 transition-transform duration-240 ease-soft hover:scale-[1.02] active:scale-[.99]"
             >
-              <span aria-hidden className="pointer-events-none absolute inset-y-[-20%] left-0 w-1/3 origin-left -skew-x-12 bg-gradient-to-r from-transparent via-brand-400/30 to-transparent opacity-0 transition-[transform,opacity] duration-560 ease-soft group-hover:translate-x-[320%] group-hover:opacity-100" />
-              Create free account <ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-1" />
+              <span aria-hidden className="pointer-events-none absolute inset-y-[-25%] left-0 w-1/2 -skew-x-12 bg-white/40 opacity-0 blur-md transition-[transform,opacity] duration-560 ease-soft group-hover:translate-x-[260%] group-hover:opacity-100" />
+              Create free account
             </Link>
             <Link
               to="/login"
@@ -921,8 +901,8 @@ const LandingPage = () => {
               I already have one
             </Link>
           </div>
-          <p className="mt-6 flex items-center justify-center gap-2 text-xs text-white/40">
-            <Music4 className="h-3.5 w-3.5" /> Open models on Hugging Face ZeroGPU · no paid video API in the pipeline
+          <p className="mt-6 text-xs text-white/40">
+            Open models on Hugging Face ZeroGPU — no paid video API anywhere in the pipeline
           </p>
         </div>
       </section>
@@ -930,8 +910,8 @@ const LandingPage = () => {
       <footer className="border-t border-white/5 py-10">
         <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-6 px-4 sm:px-6 md:flex-row md:items-center lg:px-8">
           <div className="flex items-center gap-2.5">
-            <span className="grid h-8 w-8 place-items-center rounded-lg bg-gradient-to-br from-brand-500 to-neon-violet">
-              <Clapperboard className="h-4 w-4 text-white" />
+            <span className="grid h-8 w-8 place-items-center rounded-[5px] bg-white text-ink-950">
+              <Clapperboard className="h-[18px] w-[18px]" />
             </span>
             <div>
               <p className="font-display text-sm font-bold">WriteLoop</p>

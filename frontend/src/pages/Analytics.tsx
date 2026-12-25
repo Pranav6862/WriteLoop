@@ -56,7 +56,7 @@ const Bar = ({ label, value, max, hint }: { label: string; value: number; max: n
     </div>
     <div className="mt-1.5 h-2 rounded-full bg-gray-100">
       <div
-        className="h-2 rounded-full bg-gradient-to-r from-brand-500 to-neon-violet"
+        className="h-2 rounded-full bg-brand-500"
         style={{ width: `${max ? Math.max(3, Math.round((value / max) * 100)) : 0}%` }}
       />
     </div>

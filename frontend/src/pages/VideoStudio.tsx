@@ -314,7 +314,7 @@ const VideoStudio = () => {
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
-            <span className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-brand-500 to-neon-violet text-white">
+            <span className="grid h-9 w-9 place-items-center rounded-[5px] bg-white text-ink-950">
               <Clapperboard className="h-5 w-5" />
             </span>
             <h1 className="font-display text-2xl font-bold text-gray-900">Video Studio</h1>

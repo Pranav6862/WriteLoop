@@ -7,7 +7,7 @@
  * scheduler, and every effect collapses to a no-op under
  * `prefers-reduced-motion`.
  */
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import clsx from 'clsx';
 
 /* ------------------------------------------------------------------ in view
@@ -397,3 +397,174 @@ export const IconSwap = ({ off, on, active }: { off: ReactNode; on: ReactNode; a
     <span className={active ? 'is-in' : 'is-out'}>{on}</span>
   </span>
 );
+
+/* --------------------------------------------------------------- tilt / press
+ * Hand-port of Bencho's "Tilt" block (github.com/cabralorenzo/bencho, MIT,
+ * Lorenzo Cabra). Rewritten rather than installed: the original ships its own
+ * spring file, and this site's timing already belongs to the token layer in
+ * index.css. The tuning and the argument are what was worth keeping.
+ */
+const clampN = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+
+/**
+ * A damped follower in frames, not milliseconds: dt is measured in sixtieths of a
+ * second and the decay is RAISED to it, so a dropped frame loses the same energy
+ * as the two frames it replaced. The loop parks itself once settled, so a page at
+ * rest costs no rAF at all.
+ */
+function follow(target: number, cur: React.MutableRefObject<number>, vel: React.MutableRefObject<number>, dt: number) {
+  vel.current += (target - cur.current) * 0.14 * dt;
+  vel.current *= Math.pow(0.72, dt);
+  cur.current += vel.current * dt;
+  if (Math.abs(target - cur.current) < 0.0015 && Math.abs(vel.current) < 0.0015) {
+    cur.current = target;
+    vel.current = 0;
+  }
+  return cur.current;
+}
+
+/**
+ * A surface that gives under the pointer instead of rising to meet it.
+ *
+ * Every tilt card on the internet rotates toward the cursor, which reads as a
+ * slab of glass catching light. Here the point you are over goes AWAY and the far
+ * side comes up — one minus sign, and it is the whole component: a thing that
+ * rises to your finger is being displayed, a thing that sinks is being touched.
+ *
+ * The spring sits on the pointer POSITION, not on the rotation, so the transform,
+ * the shadow and the two sheen gradients are three readings of one number and can
+ * never disagree. Perspective lives on the frame, not the card, so the vanishing
+ * point stays put in the room instead of riding along with the rotation.
+ */
+export function useTilt<T extends HTMLElement>({ max = 9, enabled = true }: { max?: number; enabled?: boolean } = {}) {
+  const frame = useRef<T | null>(null);
+  const card = useRef<HTMLDivElement | null>(null);
+  const sheen = useRef<HTMLSpanElement | null>(null);
+  const px = useRef(0);
+  const py = useRef(0);
+  const lit = useRef(0);
+  const vx = useRef(0);
+  const vy = useRef(0);
+  const vl = useRef(0);
+  const at = useRef({ x: 0, y: 0 });
+  const on = useRef(false);
+  const raf = useRef(0);
+
+  useEffect(() => {
+    if (!enabled) return undefined;
+    let prev = 0;
+    const tick = (t: number) => {
+      const dt = prev ? clampN((t - prev) / 16.67, 0, 2.5) : 1;
+      prev = t;
+      const goal = on.current ? at.current : { x: 0, y: 0 };
+      const nx = follow(goal.x, px, vx, dt);
+      const ny = follow(goal.y, py, vy, dt);
+      const l = follow(on.current ? 1 : 0, lit, vl, dt);
+      const skin = card.current;
+      if (skin) {
+        // translateZ first: after a rotation the card's own z points somewhere off
+        // to the side, and "back" stops meaning back
+        skin.style.transform = `translateZ(${(-12 * l).toFixed(2)}px) rotateX(${(-ny * max).toFixed(3)}deg) rotateY(${(nx * max).toFixed(3)}deg)`;
+        // and the shadow tightens — pressed into a surface there is less air under
+        // it, so the gap closes. Growing it on hover is the reflex of a lifting
+        // card, and it would fight every other cue here.
+        // same language as the shadow-monitor token it replaces, tightened: the top
+        // highlight catches the rim as the far edge lifts, the drop draws in
+        skin.style.boxShadow =
+          `inset 0 1px 0 rgba(255,255,255,${(0.06 + 0.07 * l).toFixed(3)}),` +
+          ` 0 ${(40 - 16 * l).toFixed(1)}px ${(80 - 34 * l).toFixed(1)}px -40px rgba(0,0,0,${(0.8 - 0.14 * l).toFixed(3)})`;
+      }
+      const gloss = sheen.current;
+      if (gloss) {
+        // the dent pools under the pointer, the rim catches light opposite it;
+        // percentages so it lands in the right place at any card size
+        const ux = ((nx + 1) / 2) * 100;
+        const uy = ((ny + 1) / 2) * 100;
+        gloss.style.backgroundImage =
+          `radial-gradient(42% 34% at ${ux.toFixed(1)}% ${uy.toFixed(1)}%, rgba(0,0,0,${(0.32 * l).toFixed(3)}) 0%, rgba(0,0,0,0) 100%),` +
+          `radial-gradient(52% 42% at ${(100 - ux).toFixed(1)}% ${(100 - uy).toFixed(1)}%, rgba(226,232,240,${(0.14 * l).toFixed(3)}) 0%, rgba(226,232,240,0) 100%)`;
+      }
+      const settled = !on.current && lit.current === 0 && px.current === 0 && py.current === 0;
+      raf.current = settled ? 0 : requestAnimationFrame(tick);
+    };
+    raf.current = requestAnimationFrame(tick);
+    return () => {
+      if (raf.current) cancelAnimationFrame(raf.current);
+      raf.current = 0;
+    };
+  }, [enabled, max]);
+
+  const drop = () => {
+    on.current = false;
+  };
+
+  return {
+    frame,
+    card,
+    sheen,
+    handlers: {
+      // pointer, not mouse: a finger dragged across the card used to get the same
+      // treatment, but on a phone that gesture is the page scroll — so touch is
+      // left alone and the tilt stays a desk affordance.
+      onPointerMove: (e: React.PointerEvent) => {
+        const el = frame.current;
+        if (!el || e.pointerType === 'touch') return;
+        const r = el.getBoundingClientRect();
+        at.current = {
+          x: clampN(((e.clientX - r.left) / r.width) * 2 - 1, -1, 1),
+          y: clampN(((e.clientY - r.top) / r.height) * 2 - 1, -1, 1),
+        };
+        on.current = true;
+      },
+      // pointerout with a containment test, not pointerleave: leaving through a
+      // child would otherwise count as leaving the card
+      onPointerOut: (e: React.PointerEvent) => {
+        const el = frame.current;
+        const to = e.relatedTarget as Node | null;
+        if (!el || !to || !el.contains(to)) drop();
+      },
+      onPointerCancel: drop,
+    },
+  };
+}
+
+/* ------------------------------------------------------- typeset line reveals
+ * The idea behind React Bits' SplitText (github.com/DavidHDev/react-bits,
+ * MIT + Commons Clause, David Haz) without GSAP: words, not letters. A letter
+ * stagger at display sizes reads as a typing effect; a word stagger reads as
+ * typesetting. Mask heights come from CSS, timing from the tokens.
+ */
+export const SplitLines = ({
+  text,
+  className = '',
+  as: Tag = 'h1',
+  step = 34,
+  emphasizeFrom,
+}: {
+  text: string;
+  className?: string;
+  as?: 'h1' | 'h2' | 'h3' | 'p';
+  step?: number;
+  /** index of the first word to carry the weight — emphasis by tone, not by gradient */
+  emphasizeFrom?: number;
+}) => {
+  const [ref, inView] = useInView<HTMLElement>('0px');
+  return (
+    <Tag ref={ref as never} className={`split-line ${className}`} data-on={inView ? '1' : '0'}>
+      {text.split(' ').map((word, i) => (
+        // the wrapper is the mask, the inner span is what travels. The space goes
+        // between the boxes, never inside one: these are inline-blocks, so without a
+        // real text node separating them the headline becomes one unbreakable run.
+        <Fragment key={`${word}-${i}`}>
+          <span
+            className={`split-word${emphasizeFrom !== undefined && i >= emphasizeFrom ? ' is-lit' : ''}`}
+            style={{ transitionDelay: `${Math.min(i, 14) * step}ms` }}
+          >
+            <span>{word}</span>
+          </span>
+          {' '}
+        </Fragment>
+      ))}
+    </Tag>
+  );
+};
